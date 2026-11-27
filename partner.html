@@ -840,6 +840,7 @@
       <button type="button" onclick="navigateWithTransition('terms.html')">Terms</button>
       <button type="button" onclick="navigateWithTransition('about.html')">About</button>
       <button type="button" onclick="navigateWithTransition('contact.html')">Contact Us</button>
+      <button type="button" onclick="navigateWithTransition('account.html')">My Account</button>
     </div>
   </header>
 
@@ -1079,6 +1080,35 @@
 
     var API_BASE = 'https://gspiritloans-api.forchinthierry.workers.dev';
     var currentStep = 1;
+    var editPayload = (function () { try { return new URLSearchParams(location.search).get('source') === 'admin' ? JSON.parse(sessionStorage.getItem('clientApplicationEdit') || 'null') : null; } catch (error) { return null; } })();
+    var adminEditMode = Boolean(editPayload && editPayload.type === 'partner' && editPayload.row);
+    var adminToken = sessionStorage.getItem('gspirit_admin_token');
+    var accountToken = sessionStorage.getItem('gspirit_account_token');
+
+    if (!adminEditMode && !accountToken) {
+      location.replace('account.html?return=' + encodeURIComponent(location.pathname + location.search));
+    } else if (!adminEditMode) {
+      fetch(API_BASE + '/api/account/profile', {
+        headers: { 'Authorization': 'Bearer ' + accountToken }
+      }).then(function (res) {
+        if (res.status === 401) throw new Error('Please sign in again.');
+        if (!res.ok) throw new Error('Could not load your saved details.');
+        return res.json();
+      }).then(function (profile) {
+        var form = document.getElementById('partnerForm');
+        form.elements.pname.value = profile.name || '';
+        form.elements.pphone.value = profile.phone || '';
+        form.elements.pemail.value = profile.email || '';
+        form.elements.pdob.value = profile.dob || '';
+        form.elements.presidence.value = profile.residence || '';
+      }).catch(function (error) {
+        console.error(error);
+        if (error.message === 'Please sign in again.') {
+          sessionStorage.removeItem('gspirit_account_token');
+          location.replace('account.html?return=' + encodeURIComponent(location.pathname + location.search));
+        }
+      });
+    }
 
     function fields() {
       return Object.fromEntries(new FormData(document.getElementById('partnerForm')).entries());
@@ -1162,6 +1192,7 @@
     }
 
     function sendPartnerToWhatsApp() {
+      if (adminEditMode) { saveEditedPartnership(); return; }
       var form = document.getElementById('partnerForm');
       if (!form.checkValidity()) {
         form.reportValidity();
@@ -1200,11 +1231,14 @@
 
       fetch(API_BASE + '/api/partner', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + accountToken
+        },
         body: JSON.stringify(payload)
       })
-      .then(function (res) {
-        if (!res.ok) throw new Error('Failed to save partnership application');
+      .then(async function (res) {
+        if (!res.ok) { var error = await res.json(); throw new Error(error.error || 'Failed to save partnership application'); }
         return res.json();
       })
       .then(function (data) {
@@ -1240,9 +1274,49 @@
         window.open(url, '_blank');
       })
       .catch(function (err) {
-        alert('Unable to save partnership application. Please try again later.');
+        alert(err.message || 'Unable to save partnership application. Please try again later.');
         console.error(err);
       });
+    }
+
+    async function saveEditedPartnership() {
+      var form = document.getElementById('partnerForm');
+      var fieldsToCheck = form.querySelectorAll('.form-step input:not([type="checkbox"]), .form-step select, .form-step textarea');
+      for (var i = 0; i < fieldsToCheck.length; i++) {
+        if (!fieldsToCheck[i].checkValidity()) {
+          var section = fieldsToCheck[i].closest('.form-step');
+          showStep(Number(section.dataset.step));
+          fieldsToCheck[i].reportValidity();
+          return;
+        }
+      }
+      if (!adminToken) { alert('Admin session expired. Sign in again and reopen this application.'); return; }
+      var data = fields();
+      var shares = parseInt(data.pshares, 10) || 0;
+      var fields = {
+        name:data.pname, phone:data.pphone, email:data.pemail, dob:data.pdob,
+        residence:data.presidence, occupation:data.poccupation, shares:shares,
+        total_contribution:shares * SHARE_VALUE, payout:data.ppayout,
+        payment_method:data.ppayment, reason:data.preason, next_of_kin:data.pnextofkin
+      };
+      var button = form.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        var response = await fetch(API_BASE + '/api/admin/applications/edit', {
+          method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+adminToken},
+          body:JSON.stringify({table:'partnership_applications',id:editPayload.row.id,fields:fields})
+        });
+        var result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Could not save application changes.');
+        var success = document.getElementById('success');
+        success.innerHTML = '✓ Partnership application changes saved. <button type="button" onclick="window.close()">Close Editor</button>';
+        success.style.display = 'block';
+        button.textContent = 'Changes Saved';
+        if (window.opener) window.opener.postMessage({type:'admin-application-edited',table:'partnership_applications'}, location.origin);
+      } catch (error) {
+        alert(error.message || 'Could not save application changes.');
+        button.disabled = false;
+      }
     }
 
     function loadImageAsDataURL(url) {
@@ -1304,11 +1378,14 @@
       // First persist the application to the API (so admin dashboard can see it), then build the PDF.
       fetch(API_BASE + '/api/partner', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + accountToken
+        },
         body: JSON.stringify(payload)
       })
-      .then(function (res) {
-        if (!res.ok) throw new Error('Failed to save partnership application');
+      .then(async function (res) {
+          if (!res.ok) { var error = await res.json(); throw new Error(error.error || 'Failed to save partnership application'); }
         return res.json();
       })
       .then(function (data) {
@@ -1320,7 +1397,7 @@
         buildPDF(logoDataUrl);
       })
       .catch(function (err) {
-        alert('Unable to save partnership application. Please try again later.');
+        alert(err.message || 'Unable to save partnership application. Please try again later.');
         console.error(err);
       });
 
@@ -1432,6 +1509,18 @@
     document.addEventListener('DOMContentLoaded', function () {
       var sharesField = document.getElementById('pshares');
       sharesField.addEventListener('input', updatePartnerSummary);
+      if (adminEditMode) {
+        var row = editPayload.row;
+        var values = {pname:row.name,pphone:row.phone,pemail:row.email,pdob:row.dob,presidence:row.residence,poccupation:row.occupation,pshares:row.shares,ppayout:row.payout,ppayment:row.payment_method,preason:row.reason,pnextofkin:row.next_of_kin};
+        Object.keys(values).forEach(function (key) { var field = document.getElementById(key); if (field) field.value = values[key] == null ? '' : values[key]; });
+        document.title = 'Edit Partnership Application | G-Spirit Ventures';
+        var heading = document.querySelector('.application-panel h2');
+        if (heading) heading.textContent = 'Edit Partnership Application';
+        var submitButton = document.querySelector('#partnerForm button[type="submit"]');
+        if (submitButton) submitButton.textContent = 'Save Application Changes';
+        var consent = document.querySelector('.consent'); if (consent) consent.hidden = true;
+        var pdfButton = document.querySelector('.download-btn'); if (pdfButton) pdfButton.hidden = true;
+      }
       updatePartnerSummary();
     });
   </script>

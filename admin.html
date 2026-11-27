@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <link rel="icon" type="image/png" href="/favicon.png?v=20261012">
-  <title>Admin Dashboard - G-Spirit Ventures</title>
+  <title>G-Spirit Ventures | Admin Dashboard</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1103,6 +1103,45 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
     outline: 3px solid #d99532;
     outline-offset: 2px;
   }
+  .account-link { border: 0; padding: 0; background: none; color: #087c72; font: inherit; font-weight: 800; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .account-link:hover { color: #10213f; }
+  .phone-wa-link { color:#087c72; font-weight:700; text-decoration:underline; text-decoration-color:rgba(8,124,114,.35); text-underline-offset:3px; white-space:nowrap; }
+  .phone-wa-link:hover { color:#075a53; text-decoration-color:currentColor; }
+  .account-modal { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgba(10,23,48,.58); }
+  .account-dialog { width: min(760px, 100%); max-height: min(86vh, 820px); overflow: auto; border-radius: 18px; background: #fff; box-shadow: 0 24px 70px rgba(10,23,48,.28); }
+  .account-dialog-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 22px 24px; background: #fff; border-bottom: 1px solid #e2e7ee; }
+  .account-dialog-head h2 { margin: 0; color: #10213f; font-size: 1.35rem; }
+  .account-dialog-head p { margin: 4px 0 0; color: #667085; }
+  .account-close { flex: 0 0 auto; width: 38px; height: 38px; border: 1px solid #e2e7ee; border-radius: 10px; background: #f7f9fb; color: #10213f; font-size: 20px; cursor: pointer; }
+  .account-dialog-body { padding: 22px 24px 26px; }
+  .account-profile-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 24px; }
+  .account-profile-item { padding: 12px 14px; border: 1px solid #e7ebf1; border-radius: 11px; background: #f8fafc; overflow-wrap: anywhere; }
+  .account-profile-item small { display: block; color: #667085; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .account-profile-item strong { display: block; margin-top: 3px; color: #182235; }
+  .account-dialog-body h3 { margin: 0 0 10px; color: #10213f; font-size: 1rem; }
+  .account-applications { border: 1px solid #e7ebf1; border-radius: 12px; overflow: hidden; }
+  .account-application { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid #e7ebf1; }
+  .account-application:first-child { border-top: 0; }
+  .account-application small { color: #667085; }
+  .account-status { display: inline-block; padding: 4px 9px; border-radius: 999px; background: #eef2f7; color: #344054; font-size: 11px; font-weight: 800; text-transform: capitalize; }
+  .account-status[data-status="approved"], .account-status[data-status="disbursed"] { background: #e7f6ed; color: #176b4b; }
+  .account-status[data-status="under review"] { background: #fff4d6; color: #805400; }
+  .account-status[data-status="rejected"] { background: #feecee; color: #a22d36; }
+  .account-loading { padding: 18px; color: #667085; }
+  .account-detail-actions { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px; }
+  .account-detail-actions button { border:1px solid #d5dce6; border-radius:9px; padding:9px 12px; background:#fff; color:#24344d; font:inherit; font-weight:800; cursor:pointer; }
+  .account-detail-actions .danger { border-color:#efc4c8; color:#a22d36; background:#fff7f7; }
+  .credential-box { padding:12px 14px; margin:0 0 18px; border:1px solid #f0d28e; border-radius:11px; background:#fff9e9; }
+  .credential-box strong { display:block; margin-bottom:4px; }
+  .credential-box code { user-select:all; color:#24344d; font-size:14px; }
+  .credential-box button { margin-left:10px; border:1px solid #e5c46f; border-radius:7px; padding:5px 8px; background:#fff; color:#634900; font:inherit; font-weight:800; cursor:pointer; }
+  .account-application select { max-width:145px; }
+  .dashboard-shell { position:relative; }
+  .sidebar { position:absolute; z-index:20; left:0; top:0; width:260px; max-height:calc(100vh - 105px); overflow:auto; }
+  .sidebar.collapsed { display:none; }
+  #sidebarToggle { min-width:106px; }
+  .account-modal[hidden] { display: none !important; }
+  @media(max-width:600px) { .account-profile-grid { grid-template-columns: 1fr; } .account-application { grid-template-columns: 1fr 1fr; } .account-dialog-head,.account-dialog-body { padding-left: 18px; padding-right: 18px; } }
 </style>
 </head>
 <body>
@@ -1110,14 +1149,14 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
   <div id="loginScreen" class="login-shell">
     <div class="login-card">
       <div class="login-brand">
-        <div class="brand-mark"><img src="logo.png" alt="G-Spirit logo"></div>
+        <div class="brand-mark"><img src="logo.png" alt="G-Spirit Ventures"></div>
         <div>
-          <strong>G-SPIRIT</strong>
+          <strong>G-SPIRIT VENTURES</strong>
           <small>Admin access</small>
         </div>
       </div>
-      <h2>Admin Login</h2>
-      <p class="login-subtitle">Enter the secure admin password to access application records.</p>
+      <h2>Admin Dashboard</h2>
+      <p class="login-subtitle">Review applicant accounts, applications and status updates.</p>
       <div class="field-group">
         <label for="tokenInput">Password</label>
         <input type="password" id="tokenInput" placeholder="Enter admin password" autocomplete="current-password">
@@ -1130,11 +1169,11 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
   <div id="dashboard" style="display:none;">
     <header>
       <div class="brand-lockup">
-        <div class="brand-mark"><img src="logo.png" alt="G-Spirit logo"></div>
-        <span>G-Spirit Admin Dashboard</span>
+        <div class="brand-mark"><img src="logo.png" alt="G-Spirit Ventures"></div>
+        <span>G-Spirit Ventures Admin</span>
       </div>
       <div class="header-actions">
-        <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle menu" aria-expanded="true" onclick="toggleSidebar()">☰</button>
+        <button class="sidebar-toggle" id="sidebarToggle" aria-label="Open features menu" aria-expanded="false" onclick="toggleSidebar()">☰ Menu</button>
         <button class="refresh-btn" onclick="loadCurrentTab()">Refresh</button>
         <button class="nav-btn" onclick="logout()">Log Out</button>
       </div>
@@ -1144,7 +1183,7 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
       <div class="summary-grid" id="summaryGrid"></div>
 
       <div class="dashboard-shell">
-        <aside class="sidebar" id="sidebarMenu">
+        <aside class="sidebar collapsed" id="sidebarMenu">
           <div class="sidebar-title">Application Center</div>
 
           <div class="nav-list">
@@ -1187,6 +1226,14 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
                 <span class="nav-count" id="count-travel">0</span>
               </span>
             </button>
+
+            <button class="nav-item" data-tab="accounts">
+              <span class="nav-icon">AC</span>
+              <span class="nav-copy">
+                <span class="nav-label">Customer Accounts</span>
+                <span class="nav-count" id="count-accounts">0</span>
+              </span>
+            </button>
           </div>
         </aside>
 
@@ -1196,13 +1243,13 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
               <h2 id="workspaceTitle">Loan Applications</h2>
               <p id="workspaceSubtitle">Review, process and manage customer loan requests.</p>
             </div>
-            <div class="workspace-meta"><strong>G-SPIRIT OPERATIONS</strong>Secure application workspace</div>
+            <div class="workspace-meta"><strong>G-SPIRIT OPERATIONS</strong>Applicant and application records</div>
           </div>
           <div class="toolbar">
             <input id="searchInput" type="text" placeholder="Search by name, phone, amount or date..." oninput="applySearch()">
-            <button class="delete-btn" onclick="toggleSelectAll()">Select Visible</button>
-            <button class="delete-btn" onclick="deleteSelected()">Delete Selected</button>
-            <button class="delete-btn" onclick="deleteAll()">Delete All</button>
+            <button class="delete-btn" id="selectVisibleBtn" onclick="toggleSelectAll()">Select Visible</button>
+            <button class="delete-btn" id="deleteSelectedBtn" onclick="deleteSelected()">Delete Selected</button>
+            <button class="delete-btn" id="deleteAllBtn" onclick="deleteAll()">Delete All</button>
             <div id="resultsCount" class="results-count">0 results</div>
           </div>
 
@@ -1214,6 +1261,13 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
         </main>
       </div>
     </div>
+  </div>
+
+  <div class="account-modal" id="accountModal" hidden onclick="if(event.target===this)closeAccountModal()" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+    <section class="account-dialog">
+      <div class="account-dialog-head"><div><h2 id="accountModalTitle">Applicant account</h2><p id="accountModalSubtitle">Account details and application history</p></div><button class="account-close" type="button" aria-label="Close account details" onclick="closeAccountModal()">×</button></div>
+      <div class="account-dialog-body" id="accountModalBody"><div class="account-loading">Loading applicant…</div></div>
+    </section>
   </div>
 
   <script>
@@ -1274,6 +1328,103 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
       }
     }
 
+    var activeApplicant = null;
+    async function openCustomerAccount(id) {
+      openApplicant('', '', '', id);
+    }
+
+    async function openApplicant(email, name, phone, accountId) {
+      var modal = document.getElementById('accountModal');
+      var body = document.getElementById('accountModalBody');
+      activeApplicant = { email: email || '', name: name || '', phone: phone || '', accountId: accountId || null };
+      modal.hidden = false;
+      document.getElementById('accountModalTitle').textContent = activeApplicant.name || 'Applicant details';
+      document.getElementById('accountModalSubtitle').textContent = activeApplicant.email || 'Applications and account details';
+      body.innerHTML = '<div class="account-loading">Loading applicant…</div>';
+      try {
+        var query = accountId ? 'id=' + encodeURIComponent(accountId) : 'email=' + encodeURIComponent(email || '');
+        var response = await fetch(API_BASE + '/api/admin/account?' + query, { headers: { 'Authorization': 'Bearer ' + adminToken } });
+        var data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not load applicant.');
+        var account = data.account || {};
+        var applicant = data.applicant || {};
+        document.getElementById('accountModalTitle').textContent = account.name || applicant.name || activeApplicant.name || 'Applicant details';
+        document.getElementById('accountModalSubtitle').textContent = account.email || applicant.email || activeApplicant.email || '';
+        activeApplicant.accountId = account.id || null;
+        activeApplicant.email = account.email || applicant.email || activeApplicant.email;
+        var fields = [['Email', activeApplicant.email], ['Phone', account.phone || applicant.phone || activeApplicant.phone], ['Date of birth', account.dob], ['Residence', account.residence], ['Account created', account.created_at ? formatTableDate(account.created_at) : (account.id ? '' : 'No registered account')]];
+        var html = '<div class="account-profile-grid">';
+        fields.forEach(function (field) { var value = field[0] === 'Phone' ? applicantPhoneLink(field[1]) : escapeTableValue(field[1]); html += '<div class="account-profile-item"><small>' + escapeTableValue(field[0]) + '</small><strong>' + (value || '—') + '</strong></div>'; });
+        html += '</div>';
+        if (account.id) html += '<div class="account-detail-actions"><button type="button" onclick="resetApplicantPassword()">Reset account password</button><button type="button" class="danger" onclick="deleteCustomerAccount(' + Number(account.id) + ')">Delete account</button></div>';
+        html += '<div id="credentialBox"></div><h3>All applications <span style="color:#667085;font-weight:600">(' + (data.applications || []).length + ')</span></h3><div class="account-applications">';
+        if (!data.applications || !data.applications.length) html += '<div class="account-loading">No applications found for this applicant.</div>';
+        (data.applications || []).forEach(function (application) {
+          var status = normalizeStatus(application.status) || 'new';
+          var options = ['New','Under Review','Contacted','Matched','Approved','Rejected','Disbursed','Closed'].map(function (value) { return '<option' + (normalizeStatus(application.status) === normalizeStatus(value) ? ' selected' : '') + '>' + value + '</option>'; }).join('');
+          html += '<div class="account-application"><strong>' + escapeTableValue(application.type) + ' application</strong><small>#' + Number(application.id) + ' · ' + formatTableDate(application.created_at) + '</small><select class="status-select ' + statusClass(application.status) + '" aria-label="Update ' + escapeTableValue(application.type) + ' application status" onchange="updateApplicantStatus(\'' + escapeTableValue(application.table_name) + '\',' + Number(application.id) + ',this)">' + options + '</select><strong>' + (application.value === null || application.value === undefined ? '—' : Number(application.value).toLocaleString() + ' XAF') + '</strong></div>';
+        });
+        html += '</div>';
+        body.innerHTML = html;
+      } catch (error) { body.innerHTML = '<div class="account-loading">' + escapeTableValue(error.message || 'Could not load account.') + '</div>'; }
+    }
+
+    function closeAccountModal() { document.getElementById('accountModal').hidden = true; }
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeAccountModal(); });
+    function applicantAccountLink(email, applicantName) {
+      if (!email) return '';
+      var encodedEmail = encodeURIComponent(String(email)).replace(/'/g, '%27');
+      return '<button type="button" class="account-link" onclick="openApplicant(decodeURIComponent(\'' + encodedEmail + '\'))">' + (escapeTableValue(applicantName) || 'View applicant') + '</button>';
+    }
+
+    function normalizeWhatsAppPhone(phone) {
+      var raw = String(phone || '').trim();
+      var digits = raw.replace(/\D/g, '');
+      if (!digits) return '';
+      if (raw.indexOf('+') !== -1) return digits;
+      if (digits.indexOf('00') === 0) return digits.slice(2);
+      if (digits.charAt(0) === '0') return '237' + digits.slice(1);
+      if (digits.indexOf('237') !== 0 && digits.length <= 9) return '237' + digits;
+      return digits;
+    }
+
+    function applicantPhoneLink(phone) {
+      var number = normalizeWhatsAppPhone(phone);
+      if (!number) return '';
+      return '<a class="phone-wa-link" href="https://wa.me/' + number + '" target="_blank" rel="noopener noreferrer" aria-label="Open WhatsApp chat with ' + escapeTableValue(phone) + '">' + escapeTableValue(phone) + '</a>';
+    }
+
+    async function updateApplicantStatus(table, id, selectEl) {
+      var status = selectEl.value;
+      selectEl.disabled = true;
+      try {
+        var response = await fetch(API_BASE + '/api/admin/update-status', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + adminToken }, body: JSON.stringify({ table: table, id: id, status: status }) });
+        var result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Status update failed.');
+        await openApplicant(activeApplicant.email, activeApplicant.name, activeApplicant.phone, activeApplicant.accountId);
+        if (currentTab === tableToTab(table)) loadCurrentTab();
+      } catch (error) { alert(error.message || 'Could not update status.'); selectEl.disabled = false; }
+    }
+
+    function tableToTab(table) { return ({ loan_applications:'loans', partnership_applications:'partners', capital_applications:'capital', job_applications:'jobs', job_interests:'jobs', travel_applications:'travel' })[table]; }
+
+    async function resetApplicantPassword() {
+      if (!activeApplicant || !activeApplicant.accountId) return;
+      if (!confirm('Reset this account password? A new temporary password will be shown here once.')) return;
+      try {
+        var response = await fetch(API_BASE + '/api/admin/accounts/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + adminToken }, body: JSON.stringify({ id: activeApplicant.accountId }) });
+        var result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Password reset failed.');
+        document.getElementById('credentialBox').innerHTML = '<div class="credential-box"><strong>Temporary password — copy and share securely</strong><code>' + escapeTableValue(result.temporary_password) + '</code><button type="button" onclick="copyTemporaryPassword(this)">Copy</button></div>';
+      } catch (error) { alert(error.message || 'Could not reset password.'); }
+    }
+
+    async function copyTemporaryPassword(button) {
+      var code = button.parentNode.querySelector('code');
+      try { await navigator.clipboard.writeText(code.textContent); button.textContent = 'Copied'; }
+      catch (error) { window.prompt('Copy this temporary password:', code.textContent); }
+    }
+
     function syncSidebarState() {
       document.querySelectorAll('.nav-item').forEach(function (item) {
         item.classList.toggle('active', item.dataset.tab === currentTab);
@@ -1291,15 +1442,21 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
         partners: ['Partnership Applications','Review participation, contribution and partnership requests.'],
         capital: ['Investment Capital','Review business funding requests and proposed equity participation.'],
         jobs: ['Job Applications','Review candidate profiles and recruitment enquiries.'],
-        travel: ['Travel Enquiries','Review travel plans and follow-up requests.']
+        travel: ['Travel Enquiries','Review travel plans and follow-up requests.'],
+        accounts: ['Customer Accounts','Manage customer profiles while preserving submitted applications.']
       }[currentTab] || ['Applications','Review and manage application records.'];
 
       document.getElementById('workspaceTitle').textContent = meta[0];
       document.getElementById('workspaceSubtitle').textContent = meta[1];
+      document.getElementById('selectVisibleBtn').hidden = currentTab === 'accounts';
+      document.getElementById('deleteSelectedBtn').hidden = currentTab === 'accounts';
+      document.getElementById('deleteAllBtn').hidden = currentTab === 'accounts';
       document.getElementById('searchInput').placeholder = currentTab === 'jobs'
         ? 'Search by applicant, role, location, phone or date...'
         : currentTab === 'travel'
           ? 'Search by traveller, destination, purpose, phone or date...'
+          : currentTab === 'accounts'
+            ? 'Search by customer name, email or phone...'
           : 'Search by name, phone, amount or date...';
 
       var total = currentData.length;
@@ -1323,13 +1480,14 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
     }
 
     function updateSidebarCounts(counts) {
-      var countMap = counts || { loans: 0, partners: 0, capital: 0, jobs: 0, travel: 0 };
+      var countMap = counts || { loans: 0, partners: 0, capital: 0, jobs: 0, travel: 0, accounts: 0 };
       var ids = {
         loans: 'count-loans',
         partners: 'count-partners',
         capital: 'count-capital',
         jobs: 'count-jobs',
-        travel: 'count-travel'
+        travel: 'count-travel',
+        accounts: 'count-accounts'
       };
 
       Object.keys(ids).forEach(function (key) {
@@ -1355,7 +1513,7 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
 
     async function loadSidebarCounts() {
       if (!adminToken) {
-        updateSidebarCounts({ loans: 0, partners: 0, capital: 0, jobs: 0, travel: 0 });
+        updateSidebarCounts({ loans: 0, partners: 0, capital: 0, jobs: 0, travel: 0, accounts: 0 });
         return;
       }
 
@@ -1365,7 +1523,8 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
           fetchTabCount('/api/admin/partnerships'),
           fetchTabCount('/api/admin/capital'),
           fetchTabCount('/api/admin/jobs'),
-          fetchTabCount('/api/admin/travel')
+          fetchTabCount('/api/admin/travel'),
+          fetchTabCount('/api/admin/accounts')
         ]);
 
         updateSidebarCounts({
@@ -1373,11 +1532,12 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
           partners: counts[1],
           capital: counts[2],
           jobs: counts[3],
-          travel: counts[4]
+          travel: counts[4],
+          accounts: counts[5]
         });
       } catch (err) {
         if (err && err.message === 'unauthorized') {
-            updateSidebarCounts({ loans: 0, partners: 0, capital: 0, jobs: 0, travel: 0 });
+            updateSidebarCounts({ loans: 0, partners: 0, capital: 0, jobs: 0, travel: 0, accounts: 0 });
           return;
         }
         console.error('Failed to load sidebar counts:', err);
@@ -1392,7 +1552,8 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
       var shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : sidebar.classList.contains('collapsed');
       sidebar.classList.toggle('collapsed', !shouldOpen);
       toggle.setAttribute('aria-expanded', String(shouldOpen));
-      toggle.textContent = '☰';
+      toggle.textContent = shouldOpen ? '✕ Close' : '☰ Menu';
+      toggle.setAttribute('aria-label', shouldOpen ? 'Close features menu' : 'Open features menu');
     }
 
     function switchTab(tab) {
@@ -1423,7 +1584,8 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
         partners: '/api/admin/partnerships',
         capital: '/api/admin/capital',
         jobs: '/api/admin/jobs',
-        travel: '/api/admin/travel'
+        travel: '/api/admin/travel',
+        accounts: '/api/admin/accounts'
       };
       var endpoint = endpoints[currentTab] || endpoints.loans;
       document.getElementById('tableWrap').innerHTML = '<div class="empty-state">Loading...</div>';
@@ -1455,7 +1617,8 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
 
     function logout() {
       adminToken = '';
-      updateSidebarCounts({ loans: 0, partners: 0, capital: 0, jobs: 0, travel: 0 });
+      closeAccountModal();
+      updateSidebarCounts({ loans: 0, partners: 0, capital: 0, jobs: 0, travel: 0, accounts: 0 });
       sessionStorage.removeItem('gspirit_admin_token');
       document.getElementById('tokenInput').value = '';
       document.getElementById('loginError').style.display = 'none';
@@ -1598,6 +1761,12 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
     function renderSummaryPanels() {
       var summaryGrid = document.getElementById('summaryGrid');
       if (!summaryGrid) return;
+      if (currentTab === 'accounts') {
+        summaryGrid.style.display = 'none';
+        summaryGrid.innerHTML = '';
+        return;
+      }
+      summaryGrid.style.display = '';
 
       var summary = getStatusSummaryCounts(currentData);
       var isWorkEnquiry = currentTab === 'jobs' || currentTab === 'travel';
@@ -1695,6 +1864,7 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
       else if (currentTab === 'partners') renderPartners(currentFiltered);
       else if (currentTab === 'capital') renderCapital(currentFiltered);
       else if (currentTab === 'jobs') renderJobs(currentFiltered);
+      else if (currentTab === 'accounts') renderAccounts(currentFiltered);
       else renderTravel(currentFiltered);
     }
 
@@ -1781,6 +1951,28 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
       });
     }
 
+    async function deleteCustomerAccount(id) {
+      if (!confirm('Delete this customer login and profile? Their submitted applications will remain in the admin dashboard, but will no longer be linked to an account.')) return;
+      try {
+        var response = await fetch(API_BASE + '/api/admin/accounts/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + adminToken },
+          body: JSON.stringify({ id: Number(id) })
+        });
+        var result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Account deletion failed.');
+        loadCurrentTab();
+        loadSidebarCounts();
+        if (activeApplicant && activeApplicant.email) {
+          await openApplicant(activeApplicant.email, activeApplicant.name, activeApplicant.phone);
+        } else {
+          closeAccountModal();
+        }
+      } catch (error) {
+        alert(error.message || 'Could not delete the customer account.');
+      }
+    }
+
     function normalizeStatus(status) {
       return (status || '').toString().trim().replace(/\s+/g, ' ').toLowerCase();
     }
@@ -1847,16 +2039,12 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
       var status = normalizeStatus(row.status);
       var text = getWhatsAppTemplate(templateType, status, row);
 
-      var phone = (row.phone || row.whatsapp || '').replace(/[^0-9+]/g, '');
+      var phone = normalizeWhatsAppPhone(row.whatsapp || row.phone);
       if (!phone) {
         alert('Applicant phone number is missing.');
         return;
       }
-      if (phone.startsWith('0')) {
-        phone = '237' + phone.slice(1);
-      }
-      var cleanPhone = phone.replace(/^\+/, '');
-      var url = 'https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent(text);
+      var url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text);
       window.open(url, '_blank');
     }
 
@@ -1866,6 +2054,14 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
 
       sessionStorage.setItem('loanApplicationPrefill', JSON.stringify({ row: row }));
       window.open('apply.html?source=admin', '_blank');
+    }
+
+    function openClientApplicationEditor(type, id) {
+      var row = currentData.find(function (item) { return Number(item.id) === Number(id); });
+      if (!row) return;
+      var page = type === 'capital' ? 'capital.html' : 'partner.html';
+      sessionStorage.setItem('clientApplicationEdit', JSON.stringify({ type: type, row: row }));
+      window.open(page + '?source=admin', '_blank');
     }
 
     function openAgreement(type, id) {
@@ -1901,8 +2097,8 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
           '<td><input type="checkbox" class="row-select" onchange="toggleSelection(this, ' + r.id + ')"' + checked + '></td>' +
           '<td>' + (index + 1) + '</td>' +
           '<td>' + new Date(r.created_at).toLocaleDateString() + '</td>' +
-          '<td>' + (r.name || '') + '</td>' +
-          '<td>' + (r.phone || '') + '</td>' +
+          '<td>' + applicantAccountLink(r.email, r.name) + (r.email ? '' : escapeTableValue(r.name)) + '</td>' +
+          '<td>' + applicantPhoneLink(r.phone || r.whatsapp) + '</td>' +
           '<td>' + (r.email || '') + '</td>' +
           '<td>' + (r.dob || '') + '</td>' +
           '<td>' + (r.residence || '') + '</td>' +
@@ -1912,7 +2108,7 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
           '<td>' + Number(r.income || 0).toLocaleString() + '</td>' +
           '<td>' + (r.employment || '') + '</td>' +
           '<td>' + (r.surety_name || '') + '</td>' +
-          '<td>' + (r.surety_phone || '') + '</td>' +
+          '<td>' + applicantPhoneLink(r.surety_phone) + '</td>' +
           '<td>' + (r.surety_address || '') + '</td>' +
           '<td>' + (r.surety_relation || '') + '</td>' +
           '<td>' + (r.collateral || '') + '</td>' +
@@ -1942,8 +2138,8 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
           '<td><input type="checkbox" class="row-select" onchange="toggleSelection(this, ' + r.id + ')"' + checked + '></td>' +
           '<td>' + (index + 1) + '</td>' +
           '<td>' + new Date(r.created_at).toLocaleDateString() + '</td>' +
-          '<td>' + (r.name || '') + '</td>' +
-          '<td>' + (r.phone || '') + '</td>' +
+          '<td>' + applicantAccountLink(r.email, r.name) + (r.email ? '' : escapeTableValue(r.name)) + '</td>' +
+          '<td>' + applicantPhoneLink(r.phone) + '</td>' +
           '<td>' + (r.email || '') + '</td>' +
           '<td>' + (r.dob || '') + '</td>' +
           '<td>' + (r.residence || '') + '</td>' +
@@ -1955,7 +2151,7 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
           '<td>' + (r.next_of_kin || '') + '</td>' +
           '<td>' + (r.reason || '') + '</td>' +
           '<td><select class="status-select ' + statusClass(r.status) + '" onchange="updateStatus(\'partnership_applications\', ' + r.id + ', this)">' + statusOptions(r.status) + '</select></td>' +
-          '<td>' + '<button class="whatsapp-btn" onclick="sendStatusWhatsApp(\'partner\', ' + r.id + ')">Send Status</button>' + (normalizeStatus(r.status) === 'approved' ? '<br><a href="#" class="agreement-btn" onclick="openAgreement(\'partner\', ' + r.id + '); return false;">Agreement</a>' : '') + '</td>' +
+          '<td>' + '<button class="whatsapp-btn" onclick="sendStatusWhatsApp(\'partner\', ' + r.id + ')">Send Status</button><br><button type="button" class="agreement-btn" onclick="openClientApplicationEditor(\'partner\', ' + Number(r.id) + ')">Edit Application</button>' + (normalizeStatus(r.status) === 'approved' ? '<br><a href="#" class="agreement-btn" onclick="openAgreement(\'partner\', ' + r.id + '); return false;">Agreement</a>' : '') + '</td>' +
           '</tr>';
       });
       html += '</tbody></table>';
@@ -1986,8 +2182,8 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
           '<td><input type="checkbox" class="row-select" onchange="toggleSelection(this, ' + r.id + ')"' + checked + '></td>' +
           '<td>' + (index + 1) + '</td>' +
           '<td>' + new Date(r.created_at).toLocaleDateString() + '</td>' +
-          '<td>' + (r.name || '') + '</td>' +
-          '<td>' + (r.phone || '') + '</td>' +
+          '<td>' + applicantAccountLink(r.email, r.name) + (r.email ? '' : escapeTableValue(r.name)) + '</td>' +
+          '<td>' + applicantPhoneLink(r.phone) + '</td>' +
           '<td>' + (r.email || '') + '</td>' +
           '<td>' + (r.business_name || '') + '</td>' +
           '<td>' + (r.business_stage || '') + '</td>' +
@@ -2001,6 +2197,7 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
           '<td><select class="status-select ' + statusClass(r.status) + '" onchange="updateStatus(\'capital_applications\', ' + r.id + ', this)">' + statusOptions(r.status) + '</select></td>' +
           '<td>' + 
             '<button class="whatsapp-btn" onclick="sendStatusWhatsApp(\'capital\', ' + r.id + ')">Send Status</button>' + 
+            '<br><button type="button" class="agreement-btn" onclick="openClientApplicationEditor(\'capital\', ' + Number(r.id) + ')">Edit Application</button>' +
             (normalizeStatus(r.status) === 'approved' ? '<br><a href="#" class="agreement-btn" onclick="openAgreement(\'capital\', ' + r.id + '); return false;">Agreement</a>' : '') + 
           '</td>' +
           '</tr>';
@@ -2026,6 +2223,33 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
       return date && !isNaN(date.getTime())
         ? date.toLocaleDateString()
         : escapeTableValue(value);
+    }
+
+    function renderAccounts(rows) {
+      if (!rows || rows.length === 0) {
+        var hasSearch = document.getElementById('searchInput').value.trim() !== '';
+        document.getElementById('tableWrap').innerHTML = '<div class="empty-state">' +
+          (hasSearch ? 'No customer accounts match that search.' : 'No customer accounts yet.') + '</div>';
+        return;
+      }
+
+      var html = '<div class="table-scroll"><table><thead><tr>' +
+        '<th>#</th><th>Created</th><th>Customer</th><th>Email</th><th>Phone</th><th>Residence</th><th>Applications</th><th>Action</th>' +
+        '</tr></thead><tbody>';
+      rows.forEach(function (row, index) {
+        html += '<tr>' +
+          '<td>' + (index + 1) + '</td>' +
+          '<td>' + formatTableDate(row.created_at) + '</td>' +
+          '<td><button type="button" class="account-link" onclick="openCustomerAccount(' + Number(row.id) + ')">' + (escapeTableValue(row.name) || 'View applicant') + '</button></td>' +
+          '<td>' + escapeTableValue(row.email) + '</td>' +
+          '<td>' + applicantPhoneLink(row.phone) + '</td>' +
+          '<td>' + escapeTableValue(row.residence) + '</td>' +
+          '<td>' + Math.max(0, Number(row.application_count) || 0) + '</td>' +
+          '<td><button type="button" class="post-delete-btn" onclick="deleteCustomerAccount(' + Number(row.id) + ')">Delete account</button></td>' +
+          '</tr>';
+      });
+      html += '</tbody></table></div>';
+      document.getElementById('tableWrap').innerHTML = html;
     }
 
     function renderJobs(rows) {
@@ -2054,8 +2278,8 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
           '<td><input type="checkbox" class="row-select" aria-label="Select job application ' + row.id + '" onchange="toggleSelection(this, ' + row.id + ')"' + checked + '></td>' +
           '<td>' + (index + 1) + '</td>' +
           '<td>' + formatTableDate(row.created_at) + '</td>' +
-          '<td>' + escapeTableValue(row.full_name) + '</td>' +
-          '<td>' + escapeTableValue(row.phone) + '</td>' +
+          '<td>' + applicantAccountLink(row.email, row.full_name) + (row.email ? '' : escapeTableValue(row.full_name)) + '</td>' +
+          '<td>' + applicantPhoneLink(row.phone || row.whatsapp) + '</td>' +
           '<td>' + escapeTableValue(row.email) + '</td>' +
           '<td>' + escapeTableValue(row.preferred_role) + '</td>' +
           '<td>' + escapeTableValue(row.job_category) + '</td>' +
@@ -2104,7 +2328,7 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
         }).join('') + '</tbody></table></div>' : '<div class="empty-state">No community job posts yet.</div>';
         var interestsHtml = interests.length ? '<div class="table-scroll"><table><thead><tr><th>Date</th><th>Candidate</th><th>Contact</th><th>Seeking</th><th>Area / location</th><th>Experience</th><th>Skills</th><th>Status</th></tr></thead><tbody>' + interests.map(function (row) {
           var cvLink = /^https?:\/\//i.test(row.cv_link || '') ? '<br><a href="' + escapeTableValue(row.cv_link) + '" target="_blank" rel="noopener noreferrer">Open CV</a>' : '';
-          return '<tr><td>' + formatTableDate(row.created_at) + '</td><td>' + escapeTableValue(row.full_name) + '</td><td>' + escapeTableValue(row.phone) + '<br>' + escapeTableValue(row.email) + '</td><td>' + escapeTableValue(row.preferred_role) + '</td><td>' + escapeTableValue(row.job_category) + '<br>' + escapeTableValue(row.preferred_location) + '</td><td>' + escapeTableValue(row.experience_level) + '</td><td>' + escapeTableValue(row.skills) + cvLink + '</td><td><select class="status-select ' + statusClass(row.status) + '" onchange="updatePortalStatus(\'job_interests\', ' + Number(row.id) + ', this)">' + ['New', 'Under Review', 'Contacted', 'Matched', 'Closed'].map(function (status) { return '<option' + (row.status === status ? ' selected' : '') + '>' + status + '</option>'; }).join('') + '</select></td></tr>';
+          return '<tr><td>' + formatTableDate(row.created_at) + '</td><td>' + applicantAccountLink(row.email, row.full_name) + '</td><td>' + applicantPhoneLink(row.phone) + '<br>' + escapeTableValue(row.email) + '</td><td>' + escapeTableValue(row.preferred_role) + '</td><td>' + escapeTableValue(row.job_category) + '<br>' + escapeTableValue(row.preferred_location) + '</td><td>' + escapeTableValue(row.experience_level) + '</td><td>' + escapeTableValue(row.skills) + cvLink + '</td><td><select class="status-select ' + statusClass(row.status) + '" onchange="updatePortalStatus(\'job_interests\', ' + Number(row.id) + ', this)">' + ['New', 'Under Review', 'Contacted', 'Matched', 'Closed'].map(function (status) { return '<option' + (row.status === status ? ' selected' : '') + '>' + status + '</option>'; }).join('') + '</select></td></tr>';
         }).join('') + '</tbody></table></div>' : '<div class="empty-state">No career interests yet.</div>';
         var portal = document.createElement('section');
         portal.id = 'jobPortalAdmin';
@@ -2205,8 +2429,8 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
           '<td><input type="checkbox" class="row-select" aria-label="Select travel enquiry ' + row.id + '" onchange="toggleSelection(this, ' + row.id + ')"' + checked + '></td>' +
           '<td>' + (index + 1) + '</td>' +
           '<td>' + formatTableDate(row.created_at) + '</td>' +
-          '<td>' + escapeTableValue(row.name) + '</td>' +
-          '<td>' + escapeTableValue(row.phone) + '</td>' +
+          '<td>' + applicantAccountLink(row.email, row.name) + (row.email ? '' : escapeTableValue(row.name)) + '</td>' +
+          '<td>' + applicantPhoneLink(row.phone) + '</td>' +
           '<td>' + escapeTableValue(row.email) + '</td>' +
           '<td>' + escapeTableValue(row.origin) + '</td>' +
           '<td>' + escapeTableValue(row.destination) + '</td>' +
@@ -2228,7 +2452,7 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
     syncSidebarState();
     renderSummaryPanels();
     updateWorkspaceUI();
-    updateSidebarCounts({ loans: 0, partners: 0, capital: 0, jobs: 0, travel: 0 });
+    updateSidebarCounts({ loans: 0, partners: 0, capital: 0, jobs: 0, travel: 0, accounts: 0 });
     toggleSidebar(false);
 
     // Press Enter in the password field to log in.
@@ -2237,7 +2461,12 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
     });
 
     // Auto-login if a JWT is already stored for this browser session
-    window.addEventListener('load', function () {
+    window.addEventListener('message', function (event) {
+      if (event.origin === location.origin && event.data && event.data.type === 'admin-application-edited') {
+        loadCurrentTab();
+      }
+    });
+    window.addEventListener('load', async function () {
       applySectionTheme();
       var saved = sessionStorage.getItem('gspirit_admin_token');
       if (saved) {

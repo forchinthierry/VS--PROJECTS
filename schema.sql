@@ -1,4 +1,4 @@
-CREATE TABLE loan_applications (
+CREATE TABLE IF NOT EXISTS loan_applications (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   created_at TEXT NOT NULL,
   name TEXT,
@@ -11,11 +11,15 @@ CREATE TABLE loan_applications (
   purpose TEXT,
   income REAL,
   employment TEXT,
+  surety_name TEXT,
+  surety_phone TEXT,
+  surety_address TEXT,
+  surety_relation TEXT,
   collateral TEXT,
   status TEXT DEFAULT 'New'
 );
 
-CREATE TABLE partnership_applications (
+CREATE TABLE IF NOT EXISTS partnership_applications (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   created_at TEXT NOT NULL,
   name TEXT,
@@ -33,7 +37,7 @@ CREATE TABLE partnership_applications (
   status TEXT DEFAULT 'New'
 );
 
-CREATE TABLE capital_applications (
+CREATE TABLE IF NOT EXISTS capital_applications (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   created_at TEXT NOT NULL,
   name TEXT,
@@ -65,7 +69,7 @@ CREATE TABLE capital_applications (
   status TEXT DEFAULT 'New'
 );
 
-CREATE TABLE job_applications (
+CREATE TABLE IF NOT EXISTS job_applications (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   created_at TEXT NOT NULL,
   full_name TEXT,
@@ -103,7 +107,7 @@ CREATE TABLE job_applications (
   status TEXT DEFAULT 'New'
 );
 
-CREATE TABLE travel_applications (
+CREATE TABLE IF NOT EXISTS travel_applications (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   created_at TEXT NOT NULL,
   name TEXT,
@@ -150,4 +154,45 @@ CREATE TABLE IF NOT EXISTS job_interests (
   cv_link TEXT,
   consent_at TEXT,
   status TEXT NOT NULL DEFAULT 'New'
+);
+
+CREATE TABLE IF NOT EXISTS customer_accounts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  password_salt TEXT NOT NULL,
+  password_iterations INTEGER NOT NULL DEFAULT 100000,
+  name TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL DEFAULT '',
+  dob TEXT NOT NULL DEFAULT '',
+  residence TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS customer_application_refs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  application_type TEXT NOT NULL CHECK (application_type IN ('loan', 'capital', 'partnership')),
+  application_id INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (application_type, application_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_customer_application_refs_user
+ON customer_application_refs (user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS customer_application_slots (
+  user_id INTEGER NOT NULL,
+  application_type TEXT NOT NULL CHECK (application_type IN ('loan', 'capital', 'partnership')),
+  application_id INTEGER,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, application_type)
+);
+
+CREATE TABLE IF NOT EXISTS account_auth_limits (
+  action TEXT NOT NULL,
+  ip_hash TEXT NOT NULL,
+  window_start INTEGER NOT NULL,
+  attempts INTEGER NOT NULL,
+  PRIMARY KEY (action, ip_hash)
 );

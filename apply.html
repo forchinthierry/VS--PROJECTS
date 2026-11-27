@@ -982,6 +982,7 @@
       <button type="button" onclick="navigateWithTransition('terms.html')">Terms</button>
       <button type="button" onclick="navigateWithTransition('about.html')">About</button>
       <button type="button" onclick="navigateWithTransition('contact.html')">Contact Us</button>
+      <button type="button" onclick="navigateWithTransition('account.html')">My Account</button>
     </div>
   </header>
 
@@ -1292,6 +1293,31 @@
 
     var API_BASE = 'https://gspiritloans-api.forchinthierry.workers.dev';
     var form = document.getElementById('loanForm');
+    var accountToken = sessionStorage.getItem('gspirit_account_token');
+
+    if (!accountToken) {
+      location.replace('account.html?return=' + encodeURIComponent(location.pathname + location.search));
+    } else {
+      fetch(API_BASE + '/api/account/profile', {
+        headers: { 'Authorization': 'Bearer ' + accountToken }
+      }).then(function (res) {
+        if (res.status === 401) throw new Error('Please sign in again.');
+        if (!res.ok) throw new Error('Could not load your saved details.');
+        return res.json();
+      }).then(function (profile) {
+        form.elements.name.value = profile.name || '';
+        form.elements.phone.value = profile.phone || '';
+        form.elements.email.value = profile.email || '';
+        form.elements.date.value = profile.dob || '';
+        form.elements.residence.value = profile.residence || '';
+      }).catch(function (error) {
+        console.error(error);
+        if (error.message === 'Please sign in again.') {
+          sessionStorage.removeItem('gspirit_account_token');
+          location.replace('account.html?return=' + encodeURIComponent(location.pathname + location.search));
+        }
+      });
+    }
 
     function fields() {
       return Object.fromEntries(new FormData(form).entries());
@@ -1470,11 +1496,14 @@
 
       fetch(API_BASE + '/api/apply', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + accountToken
+        },
         body: JSON.stringify(payload)
       })
-      .then(function (res) {
-        if (!res.ok) throw new Error('Failed to save application');
+      .then(async function (res) {
+        if (!res.ok) { var error = await res.json(); throw new Error(error.error || 'Failed to save application'); }
         return res.json();
       })
       .then(function (data) {
@@ -1522,7 +1551,7 @@
         window.open(url, '_blank');
       })
       .catch(function (err) {
-        alert('Unable to save loan application. Please try again later.');
+        alert(err.message || 'Unable to save loan application. Please try again later.');
         console.error(err);
       });
     }
@@ -1580,7 +1609,10 @@
       // Log this submission to the admin dashboard too, same as the WhatsApp button does.
       fetch(API_BASE + '/api/apply', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + accountToken
+        },
         body: JSON.stringify({
           name: name, phone: phone, email: email, dob: date, residence: residence,
           amount: amount, term: term, purpose: purpose, income: income, employment: employment, repaymentSource: repaymentSource,

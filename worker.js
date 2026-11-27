@@ -39,11 +39,11 @@ export default {
       return atob(padded);
     }
 
-    async function hashPassword(password, salt) {
+    async function hashPassword(password, salt, iterations = 100000) {
       const enc = new TextEncoder();
       const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
       const bits = await crypto.subtle.deriveBits(
-        { name: 'PBKDF2', salt: enc.encode(salt), iterations: 100000, hash: 'SHA-256' },
+        { name: 'PBKDF2', salt: enc.encode(salt), iterations, hash: 'SHA-256' },
         key,
         256
       );
@@ -84,10 +84,11 @@ export default {
           { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']
         );
         const signature = Uint8Array.from(base64UrlDecode(encodedSignature), (c) => c.charCodeAt(0));
-        return await crypto.subtle.verify(
+        const valid = await crypto.subtle.verify(
           'HMAC', key, signature,
           new TextEncoder().encode(`${encodedHeader}.${encodedPayload}`)
         );
+        return valid ? payload : false;
       } catch (error) {
         console.log('JWT verification failed:', error.message);
         return false;
@@ -103,7 +104,88 @@ export default {
       // Backward compatibility for the current admin page.
       if (env.ADMIN_TOKEN && token === env.ADMIN_TOKEN) return true;
 
-      return await verifyJWT(token, env.ADMIN_JWT_SECRET);
+      const claims = await verifyJWT(token, env.ADMIN_JWT_SECRET);
+      return Boolean(claims && claims.sub === 'admin' && claims.role === 'administrator');
+    }
+
+    async function getAccountClaims(request) {
+      const authHeader = request.headers.get('Authorization') || '';
+      if (!authHeader.toLowerCase().startsWith('bearer ')) return null;
+      const token = authHeader.slice(7).trim();
+      const claims = await verifyJWT(token, env.ACCOUNT_JWT_SECRET);
+      if (!claims || claims.role !== 'customer' || !Number.isInteger(Number(claims.sub))) {
+        return null;
+      }
+      const account = await env.DB.prepare(
+        'SELECT id FROM customer_accounts WHERE id = ?'
+      ).bind(Number(claims.sub)).first();
+      return account ? claims : null;
+    }
+
+    async function checkAccountRateLimit(request, action, limit) {
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip));
+      const key = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, '0')).join('');
+      const now = Math.floor(Date.now() / 1000);
+      const row = await env.DB.prepare(`
+        INSERT INTO account_auth_limits (action, ip_hash, window_start, attempts)
+        VALUES (?, ?, ?, 1)
+        ON CONFLICT (action, ip_hash) DO UPDATE SET
+          attempts = CASE WHEN window_start <= ? THEN 1 ELSE attempts + 1 END,
+          window_start = CASE WHEN window_start <= ? THEN excluded.window_start ELSE window_start END
+        RETURNING attempts
+      `).bind(action, key, now, now - 900, now - 900).first();
+      if (now % 300 === 0) {
+        await env.DB.prepare('DELETE FROM account_auth_limits WHERE window_start < ?').bind(now - 86400).run();
+      }
+      return Number(row && row.attempts) <= limit;
+    }
+
+    const applicationTableByType = {
+      loan: 'loan_applications',
+      capital: 'capital_applications',
+      partnership: 'partnership_applications',
+    };
+
+    async function reserveApplicationSlot(userId, type) {
+      const staleBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      await env.DB.prepare(`
+        DELETE FROM customer_application_slots
+        WHERE user_id = ? AND application_type = ? AND application_id IS NULL AND created_at < ?
+      `).bind(userId, type, staleBefore).run();
+      const result = await env.DB.prepare(`
+        INSERT INTO customer_application_slots (user_id, application_type, application_id, created_at)
+        VALUES (?, ?, NULL, ?)
+        ON CONFLICT (user_id, application_type) DO NOTHING
+      `).bind(userId, type, new Date().toISOString()).run();
+      return Number(result.meta.changes) > 0;
+    }
+
+    async function finishApplicationSlot(userId, type, applicationId) {
+      const table = applicationTableByType[type];
+      if (!table) throw new Error('Unknown application type.');
+      try {
+        const results = await env.DB.batch([
+          env.DB.prepare(`
+          INSERT INTO customer_application_refs (user_id, application_type, application_id, created_at)
+          VALUES (?, ?, ?, ?)
+          `).bind(userId, type, applicationId, new Date().toISOString()),
+          env.DB.prepare(`
+          UPDATE customer_application_slots SET application_id = ?
+          WHERE user_id = ? AND application_type = ? AND application_id IS NULL
+          `).bind(applicationId, userId, type),
+        ]);
+        if (!Number(results[1].meta.changes)) throw new Error('Application slot could not be finalized.');
+      } catch (error) {
+        await env.DB.batch([
+          env.DB.prepare('DELETE FROM customer_application_refs WHERE application_type = ? AND application_id = ?')
+            .bind(type, applicationId),
+          env.DB.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(applicationId),
+          env.DB.prepare('DELETE FROM customer_application_slots WHERE user_id = ? AND application_type = ?')
+            .bind(userId, type),
+        ]);
+        throw error;
+      }
     }
 
     function normalizePhone(phone) {
@@ -244,6 +326,21 @@ export default {
           status TEXT DEFAULT 'New'
         )
       `).run();
+
+      for (const [column, definition] of Object.entries({
+        surety_name: 'TEXT',
+        surety_phone: 'TEXT',
+        surety_address: 'TEXT',
+        surety_relation: 'TEXT',
+      })) {
+        try {
+          await env.DB.prepare(
+            `ALTER TABLE loan_applications ADD COLUMN ${column} ${definition}`
+          ).run();
+        } catch (error) {
+          if (!String(error.message || '').toLowerCase().includes('duplicate column')) throw error;
+        }
+      }
 
       await env.DB.prepare(`
         CREATE TABLE IF NOT EXISTS partnership_applications (
@@ -400,6 +497,321 @@ export default {
         )
       `).run();
 
+      await env.DB.prepare(`
+        CREATE TABLE IF NOT EXISTS customer_accounts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          email TEXT NOT NULL UNIQUE,
+          password_hash TEXT NOT NULL,
+          password_salt TEXT NOT NULL,
+          password_iterations INTEGER NOT NULL DEFAULT 100000,
+          name TEXT NOT NULL DEFAULT '',
+          phone TEXT NOT NULL DEFAULT '',
+          dob TEXT NOT NULL DEFAULT '',
+          residence TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL
+        )
+      `).run();
+
+      // Upgrade databases created before password iteration counts were stored.
+      try {
+        await env.DB.prepare('ALTER TABLE customer_accounts ADD COLUMN password_iterations INTEGER NOT NULL DEFAULT 100000').run();
+      } catch (error) {
+        if (!String(error.message || '').toLowerCase().includes('duplicate column')) throw error;
+      }
+
+      await env.DB.prepare(`
+        CREATE TABLE IF NOT EXISTS account_auth_limits (
+          action TEXT NOT NULL,
+          ip_hash TEXT NOT NULL,
+          window_start INTEGER NOT NULL,
+          attempts INTEGER NOT NULL,
+          PRIMARY KEY (action, ip_hash)
+        )
+      `).run();
+
+      await env.DB.prepare(`
+        CREATE TABLE IF NOT EXISTS customer_application_refs (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL,
+          application_type TEXT NOT NULL CHECK (application_type IN ('loan', 'capital', 'partnership')),
+          application_id INTEGER NOT NULL,
+          created_at TEXT NOT NULL,
+          UNIQUE (application_type, application_id)
+        )
+      `).run();
+
+      await env.DB.prepare(`
+        CREATE TABLE IF NOT EXISTS customer_application_slots (
+          user_id INTEGER NOT NULL,
+          application_type TEXT NOT NULL CHECK (application_type IN ('loan', 'capital', 'partnership')),
+          application_id INTEGER,
+          created_at TEXT NOT NULL,
+          PRIMARY KEY (user_id, application_type)
+        )
+      `).run();
+
+      // Preserve the one-active-application rule for accounts and submissions that predate these slots.
+      await env.DB.prepare(`
+        INSERT OR IGNORE INTO customer_application_slots (user_id, application_type, application_id, created_at)
+        SELECT r.user_id, r.application_type, r.application_id, r.created_at
+        FROM customer_application_refs r
+        JOIN loan_applications l ON r.application_type = 'loan' AND l.id = r.application_id
+        WHERE lower(trim(coalesce(l.status, 'new'))) NOT IN ('rejected', 'disbursed')
+        UNION ALL
+        SELECT r.user_id, r.application_type, r.application_id, r.created_at
+        FROM customer_application_refs r
+        JOIN capital_applications c ON r.application_type = 'capital' AND c.id = r.application_id
+        WHERE lower(trim(coalesce(c.status, 'new'))) NOT IN ('rejected', 'disbursed')
+        UNION ALL
+        SELECT r.user_id, r.application_type, r.application_id, r.created_at
+        FROM customer_application_refs r
+        JOIN partnership_applications p ON r.application_type = 'partnership' AND p.id = r.application_id
+        WHERE lower(trim(coalesce(p.status, 'new'))) NOT IN ('rejected', 'disbursed')
+      `).run();
+
+      await env.DB.prepare(`
+        CREATE INDEX IF NOT EXISTS idx_customer_application_refs_user
+        ON customer_application_refs (user_id, created_at)
+      `).run();
+
+      /*
+       * ============================================================
+       * CUSTOMER ACCOUNTS
+       * ============================================================
+       */
+
+      if (url.pathname === '/api/admin/accounts' && request.method === 'GET') {
+        if (!(await isAuthorized(request))) return json({ error: 'Unauthorized' }, 401);
+        const { results } = await env.DB.prepare(`
+          SELECT a.id, a.email, a.name, a.phone, a.dob, a.residence, a.created_at,
+            COUNT(r.id) AS application_count
+          FROM customer_accounts a
+          LEFT JOIN customer_application_refs r ON r.user_id = a.id
+          GROUP BY a.id
+          ORDER BY a.created_at DESC
+        `).all();
+        return json(results);
+      }
+
+      if (url.pathname === '/api/admin/account' && request.method === 'GET') {
+        if (!(await isAuthorized(request))) return json({ error: 'Unauthorized' }, 401);
+        const accountId = Number(url.searchParams.get('id'));
+        const email = String(url.searchParams.get('email') || '').trim().toLowerCase();
+        if ((!Number.isSafeInteger(accountId) || accountId < 1) && !email) {
+          return json({ error: 'An account id or applicant email is required.' }, 400);
+        }
+        const account = await env.DB.prepare(`
+          SELECT id, email, name, phone, dob, residence, created_at
+          FROM customer_accounts WHERE (? > 0 AND id = ?) OR lower(email) = ? LIMIT 1
+        `).bind(Number.isSafeInteger(accountId) && accountId > 0 ? accountId : 0, Number.isSafeInteger(accountId) && accountId > 0 ? accountId : 0, email).first();
+        const applicantEmail = String((account && account.email) || email).trim().toLowerCase();
+        if (!applicantEmail) return json({ error: 'Applicant not found.' }, 404);
+        const applicationQueries = await Promise.all([
+          env.DB.prepare(`SELECT 'Loan' AS type, 'loan_applications' AS table_name, id, created_at, status, amount AS value, name, phone, email FROM loan_applications WHERE lower(email) = ?`).bind(applicantEmail).all(),
+          env.DB.prepare(`SELECT 'Capital' AS type, 'capital_applications' AS table_name, id, created_at, status, capital_requested AS value, name, phone, email FROM capital_applications WHERE lower(email) = ?`).bind(applicantEmail).all(),
+          env.DB.prepare(`SELECT 'Partnership' AS type, 'partnership_applications' AS table_name, id, created_at, status, total_contribution AS value, name, phone, email FROM partnership_applications WHERE lower(email) = ?`).bind(applicantEmail).all(),
+          env.DB.prepare(`SELECT 'Job' AS type, 'job_applications' AS table_name, id, created_at, status, salary_expectation AS value, full_name AS name, phone, email FROM job_applications WHERE lower(email) = ?`).bind(applicantEmail).all(),
+          env.DB.prepare(`SELECT 'Career interest' AS type, 'job_interests' AS table_name, id, created_at, status, NULL AS value, full_name AS name, phone, email FROM job_interests WHERE lower(email) = ?`).bind(applicantEmail).all(),
+          env.DB.prepare(`SELECT 'Travel' AS type, 'travel_applications' AS table_name, id, created_at, status, NULL AS value, name, phone, email FROM travel_applications WHERE lower(email) = ?`).bind(applicantEmail).all(),
+        ]);
+        const applications = applicationQueries.flatMap((query) => query.results || [])
+          .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+        const firstApplication = applications[0] || null;
+        if (!account && !firstApplication) return json({ error: 'Applicant not found.' }, 404);
+        return json({ account, applicant: firstApplication, applications });
+      }
+
+      if (url.pathname === '/api/admin/accounts/reset-password' && request.method === 'POST') {
+        if (!(await isAuthorized(request))) return json({ error: 'Unauthorized' }, 401);
+        const data = await request.json();
+        const accountId = Number(data.id);
+        if (!Number.isSafeInteger(accountId) || accountId < 1) return json({ error: 'A valid account id is required.' }, 400);
+        const account = await env.DB.prepare('SELECT id FROM customer_accounts WHERE id = ?').bind(accountId).first();
+        if (!account) return json({ error: 'Account not found.' }, 404);
+        const bytes = crypto.getRandomValues(new Uint8Array(18));
+        const temporaryPassword = 'GS-' + Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+        const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+        const passwordHash = await hashPassword(temporaryPassword, salt, 600000);
+        await env.DB.prepare(`
+          UPDATE customer_accounts SET password_hash = ?, password_salt = ?, password_iterations = 600000
+          WHERE id = ?
+        `).bind(passwordHash, salt, accountId).run();
+        return json({ success: true, temporary_password: temporaryPassword });
+      }
+
+      if (url.pathname === '/api/admin/accounts/delete' && request.method === 'POST') {
+        if (!(await isAuthorized(request))) return json({ error: 'Unauthorized' }, 401);
+        const data = await request.json();
+        const accountId = Number(data.id);
+        if (!Number.isSafeInteger(accountId) || accountId < 1) {
+          return json({ error: 'A valid account id is required.' }, 400);
+        }
+
+        const account = await env.DB.prepare(
+          'SELECT id FROM customer_accounts WHERE id = ?'
+        ).bind(accountId).first();
+        if (!account) return json({ error: 'Account not found.' }, 404);
+
+        await env.DB.batch([
+          env.DB.prepare('DELETE FROM customer_application_refs WHERE user_id = ?').bind(accountId),
+          env.DB.prepare('DELETE FROM customer_application_slots WHERE user_id = ?').bind(accountId),
+          env.DB.prepare('DELETE FROM customer_accounts WHERE id = ?').bind(accountId)
+        ]);
+        return json({
+          success: true,
+          message: 'Account deleted. Submitted applications remain in the admin dashboard.',
+        });
+      }
+
+      if (url.pathname === '/api/account/register' && request.method === 'POST') {
+        if (!env.ACCOUNT_JWT_SECRET) {
+          return json({ error: 'Customer account authentication is not configured on the Worker.' }, 500);
+        }
+        if (!(await checkAccountRateLimit(request, 'register', 5))) {
+          return json({ error: 'Too many account creation attempts. Please try again in 15 minutes.' }, 429);
+        }
+
+        const data = await request.json();
+        const email = String(data.email || '').trim().toLowerCase();
+        const password = String(data.password || '');
+        const name = String(data.name || '').trim();
+        const phone = String(data.phone || '').trim();
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return json({ error: 'Enter a valid email address.' }, 400);
+        }
+        if (password.length < 10 || password.length > 128) {
+          return json({ error: 'Password must be between 10 and 128 characters.' }, 400);
+        }
+        if (!name) {
+          return json({ error: 'Your name is required.' }, 400);
+        }
+        if (name.length > 120 || email.length > 254 || phone.length > 40) {
+          return json({ error: 'One or more account fields are too long.' }, 400);
+        }
+
+        const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)))
+          .map((value) => value.toString(16).padStart(2, '0'))
+          .join('');
+        const passwordIterations = 600000;
+        const passwordHash = await hashPassword(password, salt, passwordIterations);
+        const result = await env.DB.prepare(`
+          INSERT OR IGNORE INTO customer_accounts (email, password_hash, password_salt, password_iterations, name, phone, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+        `).bind(email, passwordHash, salt, passwordIterations, name, phone, new Date().toISOString()).run();
+
+        if (!result.meta.changes) {
+          return json({ error: 'An account with this email already exists.' }, 409);
+        }
+
+        const account = await env.DB.prepare(
+          'SELECT id, email, name, phone, dob, residence FROM customer_accounts WHERE email = ?'
+        ).bind(email).first();
+        const token = await createJWT(
+          { sub: String(account.id), role: 'customer' },
+          env.ACCOUNT_JWT_SECRET
+        );
+        return json({ success: true, token, account });
+      }
+
+      if (url.pathname === '/api/account/login' && request.method === 'POST') {
+        if (!env.ACCOUNT_JWT_SECRET) {
+          return json({ error: 'Customer account authentication is not configured on the Worker.' }, 500);
+        }
+        if (!(await checkAccountRateLimit(request, 'login', 10))) {
+          return json({ error: 'Too many sign-in attempts. Please try again in 15 minutes.' }, 429);
+        }
+
+        const data = await request.json();
+        const email = String(data.email || '').trim().toLowerCase();
+        const password = String(data.password || '');
+        if (password.length > 128) {
+          return json({ error: 'Invalid email or password.' }, 401);
+        }
+        const account = await env.DB.prepare(`
+          SELECT id, email, password_hash, password_salt, password_iterations, name, phone, dob, residence
+          FROM customer_accounts WHERE email = ?
+        `).bind(email).first();
+
+        if (!account || !password ||
+            await hashPassword(password, account.password_salt, account.password_iterations || 100000) !== account.password_hash) {
+          return json({ error: 'Invalid email or password.' }, 401);
+        }
+
+        if ((account.password_iterations || 100000) < 600000) {
+          const upgradedHash = await hashPassword(password, account.password_salt, 600000);
+          await env.DB.prepare('UPDATE customer_accounts SET password_hash = ?, password_iterations = 600000 WHERE id = ?')
+            .bind(upgradedHash, account.id).run();
+        }
+
+        const token = await createJWT(
+          { sub: String(account.id), role: 'customer' },
+          env.ACCOUNT_JWT_SECRET
+        );
+        delete account.password_hash;
+        delete account.password_salt;
+        delete account.password_iterations;
+        return json({ success: true, token, account });
+      }
+
+      if (url.pathname === '/api/account/profile' && request.method === 'GET') {
+        const claims = await getAccountClaims(request);
+        if (!claims) return json({ error: 'Sign in to access your account.' }, 401);
+        const account = await env.DB.prepare(
+          'SELECT id, email, name, phone, dob, residence FROM customer_accounts WHERE id = ?'
+        ).bind(Number(claims.sub)).first();
+        if (!account) return json({ error: 'Account not found.' }, 404);
+        return json(account);
+      }
+
+      if (url.pathname === '/api/account/profile' && request.method === 'POST') {
+        const claims = await getAccountClaims(request);
+        if (!claims) return json({ error: 'Sign in to access your account.' }, 401);
+        const data = await request.json();
+        const name = String(data.name || '').trim();
+        const phone = String(data.phone || '').trim();
+        const dob = String(data.dob || '').trim();
+        const residence = String(data.residence || '').trim();
+
+        if (!name) return json({ error: 'Your name is required.' }, 400);
+        if (name.length > 120 || phone.length > 40 || dob.length > 20 || residence.length > 240) {
+          return json({ error: 'One or more profile fields are too long.' }, 400);
+        }
+
+        await env.DB.prepare(`
+          UPDATE customer_accounts SET name = ?, phone = ?, dob = ?, residence = ?
+          WHERE id = ?
+        `).bind(name, phone, dob, residence, Number(claims.sub)).run();
+        const account = await env.DB.prepare(
+          'SELECT id, email, name, phone, dob, residence FROM customer_accounts WHERE id = ?'
+        ).bind(Number(claims.sub)).first();
+        if (!account) return json({ error: 'Account not found.' }, 404);
+        return json({ success: true, account });
+      }
+
+      if (url.pathname === '/api/account/applications' && request.method === 'GET') {
+        const claims = await getAccountClaims(request);
+        if (!claims) return json({ error: 'Sign in to access your applications.' }, 401);
+        const { results } = await env.DB.prepare(`
+          SELECT 'loan' AS type, a.id, a.created_at, a.status, a.amount AS value
+          FROM customer_application_refs r
+          JOIN loan_applications a ON a.id = r.application_id
+          WHERE r.user_id = ? AND r.application_type = 'loan'
+          UNION ALL
+          SELECT 'capital' AS type, a.id, a.created_at, a.status, a.capital_requested AS value
+          FROM customer_application_refs r
+          JOIN capital_applications a ON a.id = r.application_id
+          WHERE r.user_id = ? AND r.application_type = 'capital'
+          UNION ALL
+          SELECT 'partnership' AS type, a.id, a.created_at, a.status, a.total_contribution AS value
+          FROM customer_application_refs r
+          JOIN partnership_applications a ON a.id = r.application_id
+          WHERE r.user_id = ? AND r.application_type = 'partnership'
+          ORDER BY 3 DESC
+        `).bind(Number(claims.sub), Number(claims.sub), Number(claims.sub)).all();
+        return json(results);
+      }
+
       /*
        * ============================================================
        * PUBLIC: CAPITAL / INVESTMENT APPLICATION
@@ -410,9 +822,15 @@ export default {
         url.pathname === '/api/capital' &&
         request.method === 'POST'
       ) {
+        const claims = await getAccountClaims(request);
+        if (!claims) return json({ error: 'Sign in before submitting a capital application.' }, 401);
+        const userId = Number(claims.sub);
+        if (!(await reserveApplicationSlot(userId, 'capital'))) {
+          return json({ error: 'You already have an active capital application. You can apply again after it is rejected or disbursed.' }, 409);
+        }
         const data = await request.json();
 
-        await env.DB.prepare(`
+        const result = await env.DB.prepare(`
           INSERT INTO capital_applications (
             created_at,
             name,
@@ -483,6 +901,8 @@ export default {
           data.additionalInfo || ''
         ).run();
 
+        await finishApplicationSlot(userId, 'capital', result.meta.last_row_id);
+
         return json({
           success: true,
           message: 'Capital application received successfully',
@@ -499,9 +919,15 @@ export default {
         url.pathname === '/api/apply' &&
         request.method === 'POST'
       ) {
+        const claims = await getAccountClaims(request);
+        if (!claims) return json({ error: 'Sign in before submitting a loan application.' }, 401);
+        const userId = Number(claims.sub);
+        if (!(await reserveApplicationSlot(userId, 'loan'))) {
+          return json({ error: 'You already have an active loan application. You can apply again after it is rejected or disbursed.' }, 409);
+        }
         const data = await request.json();
 
-        await env.DB.prepare(`
+        const result = await env.DB.prepare(`
           INSERT INTO loan_applications (
             created_at,
             name,
@@ -549,6 +975,8 @@ export default {
           data.collateral || ''
         ).run();
 
+        await finishApplicationSlot(userId, 'loan', result.meta.last_row_id);
+
         return json({
           success: true,
           message: 'Loan application received successfully',
@@ -565,9 +993,15 @@ export default {
         url.pathname === '/api/partner' &&
         request.method === 'POST'
       ) {
+        const claims = await getAccountClaims(request);
+        if (!claims) return json({ error: 'Sign in before submitting a partnership application.' }, 401);
+        const userId = Number(claims.sub);
+        if (!(await reserveApplicationSlot(userId, 'partnership'))) {
+          return json({ error: 'You already have an active partnership application. You can apply again after it is rejected or disbursed.' }, 409);
+        }
         const data = await request.json();
 
-        await env.DB.prepare(`
+        const result = await env.DB.prepare(`
           INSERT INTO partnership_applications (
             created_at,
             name,
@@ -605,6 +1039,8 @@ export default {
           data.reason || '',
           data.nextOfKin || ''
         ).run();
+
+        await finishApplicationSlot(userId, 'partnership', result.meta.last_row_id);
 
         return json({
           success: true,
@@ -947,11 +1383,53 @@ export default {
           );
         }
 
+        const applicationType = {
+          loan_applications: 'loan',
+          capital_applications: 'capital',
+          partnership_applications: 'partnership',
+        }[table];
+        const terminalStatus = ['rejected', 'disbursed'].includes(String(status || '').trim().toLowerCase());
+        let linkedUserId = null;
+        if (applicationType) {
+          const ref = await env.DB.prepare(`
+            SELECT user_id FROM customer_application_refs
+            WHERE application_type = ? AND application_id = ?
+          `).bind(applicationType, Number(id)).first();
+          if (ref) {
+            linkedUserId = Number(ref.user_id);
+            const slot = await env.DB.prepare(`
+              SELECT application_id FROM customer_application_slots
+              WHERE user_id = ? AND application_type = ?
+            `).bind(linkedUserId, applicationType).first();
+
+            if (!terminalStatus && slot && slot.application_id !== null && Number(slot.application_id) !== Number(id)) {
+              return json({ error: 'This customer already has another active application of this type.' }, 409);
+            } else if (!terminalStatus && !slot) {
+              if (!(await reserveApplicationSlot(linkedUserId, applicationType))) {
+                return json({ error: 'This customer already has another active application of this type.' }, 409);
+              }
+              await env.DB.prepare(`
+                UPDATE customer_application_slots SET application_id = ?
+                WHERE user_id = ? AND application_type = ?
+              `).bind(Number(id), linkedUserId, applicationType).run();
+            } else if (!terminalStatus && slot.application_id === null) {
+              return json({ error: 'An application of this type is currently being submitted. Try again shortly.' }, 409);
+            }
+          }
+        }
+
         await env.DB.prepare(
           `UPDATE ${table} SET status = ? WHERE id = ?`
         )
           .bind(status, id)
           .run();
+
+        if (applicationType && linkedUserId !== null && terminalStatus) {
+          await env.DB.prepare(`
+            DELETE FROM customer_application_slots
+            WHERE user_id = ? AND application_type = ? AND application_id = ?
+          `).bind(linkedUserId, applicationType, Number(id)).run();
+        }
 
         /*
          * Send optional WhatsApp status update
@@ -1010,6 +1488,39 @@ export default {
         });
       }
 
+      if (url.pathname === '/api/admin/applications/edit' && request.method === 'POST') {
+        if (!(await isAuthorized(request))) return json({ error: 'Unauthorized' }, 401);
+        const data = await request.json();
+        const table = data.table;
+        const id = Number(data.id);
+        const fields = data.fields && typeof data.fields === 'object' ? data.fields : {};
+        if (!['capital_applications', 'partnership_applications'].includes(table)) {
+          return json({ error: 'Only capital and partnership applications can be edited here.' }, 400);
+        }
+        if (!Number.isSafeInteger(id) || id < 1) return json({ error: 'A valid application id is required.' }, 400);
+        const allowedFields = table === 'capital_applications'
+          ? ['name','phone','email','business_name','business_stage','sector','location','business_description','problem_solved','target_customers','business_model','years_operating','monthly_revenue','monthly_expenses','capital_requested','equity_offered','capital_use','assets','team','competition','traction','website','registration_status','investment_reason','additional_info']
+          : ['name','phone','email','dob','residence','occupation','shares','total_contribution','payout','payment_method','reason','next_of_kin'];
+        const updates = allowedFields.filter((field) => Object.prototype.hasOwnProperty.call(fields, field));
+        if (!updates.length) return json({ error: 'No editable application fields were provided.' }, 400);
+        for (const field of updates) {
+          const value = fields[field];
+          if (value !== null && String(value).length > 5000) return json({ error: 'An application field is too long.' }, 400);
+          if (['monthly_revenue','monthly_expenses','capital_requested','shares','total_contribution'].includes(field) && value !== '' && value !== null && !Number.isFinite(Number(value))) {
+            return json({ error: 'Numeric application fields must contain valid numbers.' }, 400);
+          }
+        }
+        const assignments = updates.map((field) => `${field} = ?`).join(', ');
+        const values = updates.map((field) => {
+          const value = fields[field];
+          return ['monthly_revenue','monthly_expenses','capital_requested','shares','total_contribution'].includes(field) && value !== '' && value !== null ? Number(value) : value;
+        });
+        const result = await env.DB.prepare(`UPDATE ${table} SET ${assignments} WHERE id = ?`).bind(...values, id).run();
+        if (!result.meta.changes) return json({ error: 'Application not found.' }, 404);
+        const row = await env.DB.prepare(`SELECT * FROM ${table} WHERE id = ?`).bind(id).first();
+        return json({ success: true, application: row });
+      }
+
       /*
        * ============================================================
        * ADMIN: DELETE APPLICATIONS
@@ -1058,6 +1569,20 @@ export default {
             `DELETE FROM ${table}`
           ).run();
 
+          const applicationType = {
+            loan_applications: 'loan',
+            capital_applications: 'capital',
+            partnership_applications: 'partnership',
+          }[table];
+          if (applicationType) {
+            await env.DB.prepare(
+              'DELETE FROM customer_application_refs WHERE application_type = ?'
+            ).bind(applicationType).run();
+            await env.DB.prepare(
+              'DELETE FROM customer_application_slots WHERE application_type = ?'
+            ).bind(applicationType).run();
+          }
+
           return json({
             success: true,
             message: 'All applications deleted',
@@ -1085,6 +1610,22 @@ export default {
         )
           .bind(...ids)
           .run();
+
+        const applicationType = {
+          loan_applications: 'loan',
+          capital_applications: 'capital',
+          partnership_applications: 'partnership',
+        }[table];
+        if (applicationType) {
+          await env.DB.prepare(`
+            DELETE FROM customer_application_refs
+            WHERE application_type = ? AND application_id IN (${placeholders})
+          `).bind(applicationType, ...ids).run();
+          await env.DB.prepare(`
+            DELETE FROM customer_application_slots
+            WHERE application_type = ? AND application_id IN (${placeholders})
+          `).bind(applicationType, ...ids).run();
+        }
 
         return json({
           success: true,

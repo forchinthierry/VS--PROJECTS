@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2b3773">
+  <title>My Account - G-Spirit Ventures</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #f3f5fa; color: #27314c; font-family: Nunito, Arial, sans-serif; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px max(20px, calc((100% - 1040px) / 2)); background: #2b3773; color: #fff; }
+    header a { color: #fff; font-weight: 800; text-decoration: none; }
+    header img { display: block; width: auto; height: 48px; }
+    main { width: min(94%, 920px); margin: 34px auto; }
+    h1, h2 { font-family: "DM Serif Display", Georgia, serif; }
+    h1 { margin: 0 0 8px; color: #2b3773; font-size: clamp(30px, 5vw, 42px); }
+    h2 { margin: 0 0 14px; color: #2b3773; font-size: 25px; }
+    .intro { margin: 0 0 24px; color: #5e6880; }
+    .card { margin: 18px 0; padding: 24px; border: 1px solid #e2e6ef; border-radius: 16px; background: #fff; box-shadow: 0 10px 28px rgba(34, 46, 89, .07); }
+    .auth-tabs, .links { display: flex; flex-wrap: wrap; gap: 10px; }
+    button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 10px 16px; border: 0; border-radius: 9px; background: #2b3773; color: #fff; font: inherit; font-weight: 800; text-decoration: none; cursor: pointer; }
+    button.secondary, .button.secondary { border: 1px solid #d5daea; background: #fff; color: #2b3773; }
+    button:disabled { opacity: .6; cursor: wait; }
+    form { display: grid; gap: 13px; }
+    label { display: grid; gap: 5px; color: #39445f; font-size: 14px; font-weight: 800; }
+    input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #cbd2e0; border-radius: 8px; background: #fff; color: #27314c; font: inherit; }
+    input:focus { outline: 3px solid rgba(22, 160, 133, .18); border-color: #16a085; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .message { min-height: 22px; margin: 10px 0 0; color: #a22d36; font-weight: 700; }
+    .message.success { color: #16724f; }
+    .guest-link { display: inline-block; margin-top: 16px; color: #2b3773; font-weight: 800; text-underline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .application { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid #e7eaf1; }
+    .application strong { display: block; color: #26345f; }
+    .application-details { flex: 1; min-width: 0; }
+    .application small { color: #667089; }
+    .application-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
+    .application-summary div { padding: 10px 12px; border-radius: 9px; background: #f5f7fb; }
+    .application-summary span { display: block; color: #667089; font-size: 12px; }
+    .application-summary strong { margin-top: 3px; }
+    .application-summary .amount-to-receive { background: #eaf7f1; }
+    .application-state { min-width: 150px; text-align: right; }
+    .status-badge { display: inline-block; padding: 5px 10px; border-radius: 999px; background: #eaf0ff; color: #2b3773; font-size: 12px; font-weight: 800; }
+    .status-badge.status-under-review { background: #fff4d6; color: #805400; }
+    .status-badge.status-approved, .status-badge.status-disbursed { background: #e7f6ed; color: #176b4b; }
+    .status-badge.status-rejected { background: #feecee; color: #a22d36; }
+    .status-progress { display: flex; gap: 5px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .status-progress li { flex: 1; min-width: 0; color: #778198; font-size: 10px; text-align: center; }
+    .status-progress li::before { display: block; height: 4px; margin-bottom: 5px; border-radius: 4px; background: #e2e6ef; content: ""; }
+    .status-progress li.complete::before, .status-progress li.current::before { background: #16a085; }
+    .application-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 12px; }
+    .application-tools p { margin: 0; }
+    #applicationMessage { margin: 8px 0; }
+    .empty { color: #667089; }
+    @media (max-width: 600px) {
+      header { padding: 12px 16px; }
+      header img { height: 40px; }
+      main { margin: 24px auto; }
+      .card { padding: 18px; }
+      .grid { grid-template-columns: 1fr; }
+      .application { align-items: flex-start; flex-direction: column; }
+      .application-state { min-width: 0; text-align: left; }
+      .application-tools { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="index.html" aria-label="G-Spirit Ventures home"><img src="logo.png" alt="G-Spirit Ventures"></a>
+    <a href="index.html">Back to website</a>
+  </header>
+  <main>
+    <h1>My account</h1>
+    <p class="intro">Create an account to save your details, autofill applications, and track their status.</p>
+
+    <section class="card" id="authPanel">
+      <div class="auth-tabs" aria-label="Account options">
+        <button type="button" id="showLogin">Sign in</button>
+        <button type="button" class="secondary" id="showRegister">Create account</button>
+      </div>
+      <form id="loginForm" autocomplete="on">
+        <h2>Welcome back</h2>
+        <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Sign in</button>
+      </form>
+      <form id="registerForm" autocomplete="on" hidden>
+        <h2>Create your account</h2>
+        <label>Full name<input name="name" autocomplete="name" maxlength="120" required></label>
+        <label>Phone number <span>(optional)</span><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+        <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Password <span>(10 to 128 characters)</span><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
+        <button type="submit">Create account</button>
+      </form>
+      <p class="message" id="authMessage" role="status" aria-live="polite"></p>
+      <a class="guest-link" id="guestLink" href="index.html">Continue without an account</a>
+    </section>
+
+    <section id="accountPanel" hidden>
+      <section class="card">
+        <h2>Your saved details</h2>
+        <p class="intro">These details can be used to prefill the loan, capital, and partnership applications.</p>
+        <form id="profileForm">
+          <div class="grid">
+            <label>Full name<input name="name" maxlength="120" required></label>
+            <label>Email address<input name="email" type="email" readonly></label>
+            <label>Phone number<input name="phone" type="tel" maxlength="40"></label>
+            <label>Date of birth<input name="dob" type="date"></label>
+            <label>Residence / location<input name="residence" maxlength="240"></label>
+          </div>
+          <div class="links">
+            <button type="submit">Save details</button>
+            <button type="button" class="secondary" id="logoutButton">Sign out</button>
+          </div>
+        </form>
+        <p class="message" id="profileMessage" role="status" aria-live="polite"></p>
+      </section>
+      <section class="card">
+        <h2>Your applications</h2>
+        <p class="intro">Each submitted application appears here with its amount summary and current status. Loan summaries include the estimated processing fee and amount to receive.</p>
+        <div class="links" style="margin-bottom:16px">
+          <a class="button" href="apply.html">Start a loan application</a>
+          <a class="button" href="capital.html">Request capital</a>
+          <a class="button" href="partner.html">Apply for partnership</a>
+        </div>
+        <div class="application-tools">
+          <p class="empty">Status checks automatically every 30 seconds. Last checked: <span id="statusCheckedAt">Not yet</span></p>
+          <button type="button" class="secondary" id="refreshApplications">Refresh status</button>
+        </div>
+        <p class="message" id="applicationMessage" role="status" aria-live="polite"></p>
+        <div id="applications"><p class="empty">Loading your applications...</p></div>
+      </section>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var API_BASE = 'https://gspiritloans-api.forchinthierry.workers.dev';
+      var tokenKey = 'gspirit_account_token';
+      var authPanel = document.getElementById('authPanel');
+      var accountPanel = document.getElementById('accountPanel');
+      var authMessage = document.getElementById('authMessage');
+      var applicationMessage = document.getElementById('applicationMessage');
+      var returnTo = new URLSearchParams(location.search).get('return') || '';
+      var allowedReturn = /^(\/?)(apply|capital|partner)\.html(?:[?#].*)?$/.test(returnTo)
+        ? returnTo
+        : '';
+      if (allowedReturn) document.getElementById('guestLink').href = allowedReturn;
+      var lastStatuses = Object.create(null);
+      var statusRefreshInterval = null;
+      var loanProcessingFeeRate = 0.10;
+
+      function setMessage(element, text, success) {
+        element.textContent = text;
+        element.classList.toggle('success', Boolean(success));
+      }
+
+      async function request(path, options) {
+        var response = await fetch(API_BASE + path, options || {});
+        var result = await response.json();
+        if (!response.ok) {
+          var error = new Error(result.error || 'Request failed. Please try again.');
+          error.status = response.status;
+          throw error;
+        }
+        return result;
+      }
+
+      function authOptions(body) {
+        return {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        };
+      }
+
+      function authorizedOptions(method, body) {
+        var options = { method: method, headers: { 'Authorization': 'Bearer ' + sessionStorage.getItem(tokenKey) } };
+        if (body) {
+          options.headers['Content-Type'] = 'application/json';
+          options.body = JSON.stringify(body);
+        }
+        return options;
+      }
+
+      function showAccount() {
+        authPanel.hidden = true;
+        accountPanel.hidden = false;
+        loadAccount();
+      }
+
+      async function loadAccount() {
+        try {
+          var profile = await request('/api/account/profile', authorizedOptions('GET'));
+          var form = document.getElementById('profileForm');
+          ['id', 'email', 'name', 'phone', 'dob', 'residence'].forEach(function (key) {
+            if (form.elements[key]) form.elements[key].value = profile[key] || '';
+          });
+          await loadApplications(false);
+          if (!statusRefreshInterval) {
+            statusRefreshInterval = window.setInterval(function () {
+              if (!accountPanel.hidden && !document.hidden) {
+                loadApplications(true).catch(function (error) {
+                  if (error.status === 401) {
+                    expireSession(error);
+                  } else {
+                    setMessage(applicationMessage, error.message, false);
+                  }
+                });
+              }
+            }, 30000);
+          }
+        } catch (error) {
+          if (error.status === 401 || error.status === 404) {
+            expireSession(error);
+          } else {
+            setMessage(applicationMessage, error.message, false);
+          }
+        }
+      }
+
+      function expireSession(error) {
+        sessionStorage.removeItem(tokenKey);
+        accountPanel.hidden = true;
+        authPanel.hidden = false;
+        setMessage(authMessage, error.message, false);
+        if (statusRefreshInterval) {
+          window.clearInterval(statusRefreshInterval);
+          statusRefreshInterval = null;
+        }
+      }
+
+      async function loadApplications(notifyOnChange) {
+        var items = await request('/api/account/applications', authorizedOptions('GET'));
+        var changed = [];
+        var currentStatuses = Object.create(null);
+        items.forEach(function (item) {
+          var key = item.type + ':' + item.id;
+          var status = item.status || 'Submitted';
+          currentStatuses[key] = status;
+          if (notifyOnChange && lastStatuses[key] && lastStatuses[key] !== status) {
+            changed.push(item.type.charAt(0).toUpperCase() + item.type.slice(1) + ' application: ' + status);
+          }
+        });
+        lastStatuses = currentStatuses;
+        renderApplications(items);
+        document.getElementById('statusCheckedAt').textContent = new Date().toLocaleTimeString();
+        if (changed.length) {
+          setMessage(applicationMessage, 'Status updated: ' + changed.join('; '), true);
+        }
+      }
+
+      function formatXaf(value) {
+        var amount = Number(value);
+        return (Number.isFinite(amount) ? amount : 0).toLocaleString('en-US', {
+          maximumFractionDigits: 2
+        }) + ' XAF';
+      }
+
+      function renderApplications(items) {
+        var container = document.getElementById('applications');
+        container.textContent = '';
+        if (!items.length) {
+          var empty = document.createElement('p');
+          empty.className = 'empty';
+          empty.textContent = 'No applications yet. Choose one of the forms above to get started.';
+          container.appendChild(empty);
+          return;
+        }
+        items.forEach(function (item) {
+          var row = document.createElement('div');
+          row.className = 'application';
+          var details = document.createElement('div');
+          details.className = 'application-details';
+          var title = document.createElement('strong');
+          title.textContent = item.type.charAt(0).toUpperCase() + item.type.slice(1) + ' application';
+          var date = document.createElement('small');
+          var submitted = 'Submitted on ' + new Date(item.created_at).toLocaleDateString();
+          var amount = Number(item.value);
+          date.textContent = submitted;
+          details.append(title, date, createApplicationSummary(item, amount), createStatusProgress(item));
+          var state = document.createElement('div');
+          state.className = 'application-state';
+          var status = document.createElement('span');
+          var statusText = item.status || 'Submitted';
+          status.className = 'status-badge status-' + statusText.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+          status.textContent = statusText;
+          state.appendChild(status);
+          row.append(details, state);
+          container.appendChild(row);
+        });
+      }
+
+      function createApplicationSummary(item, amount) {
+        var summary = document.createElement('div');
+        summary.className = 'application-summary';
+        var amountLabel = item.type === 'loan'
+          ? 'Amount requested'
+          : item.type === 'capital' ? 'Capital requested' : 'Total contribution';
+        appendSummaryItem(summary, amountLabel, formatXaf(amount));
+
+        if (item.type === 'loan') {
+          var processingFee = amount * loanProcessingFeeRate;
+          appendSummaryItem(summary, 'Processing fee (10%)', formatXaf(processingFee));
+          appendSummaryItem(summary, 'Estimated amount to receive', formatXaf(amount - processingFee), 'amount-to-receive');
+        }
+        return summary;
+      }
+
+      function appendSummaryItem(container, label, value, className) {
+        var entry = document.createElement('div');
+        if (className) entry.className = className;
+        var name = document.createElement('span');
+        name.textContent = label;
+        var amount = document.createElement('strong');
+        amount.textContent = value;
+        entry.append(name, amount);
+        container.appendChild(entry);
+      }
+
+      function createStatusProgress(item) {
+        var status = (item.status || '').toLowerCase();
+        var steps = item.type === 'loan'
+          ? ['New', 'Under Review', 'Approved', 'Disbursed']
+          : ['New', 'Under Review', 'Approved'];
+        var currentStep = steps.findIndex(function (step) { return step.toLowerCase() === status; });
+        if (status === 'rejected') {
+          var rejected = document.createElement('small');
+          rejected.textContent = 'This application was not approved.';
+          return rejected;
+        }
+        if (currentStep < 0) {
+          var current = document.createElement('small');
+          current.textContent = 'Current status: ' + (item.status || 'Submitted');
+          return current;
+        }
+
+        var progress = document.createElement('ol');
+        progress.className = 'status-progress';
+        progress.setAttribute('aria-label', 'Application status progress');
+        steps.forEach(function (step, index) {
+          var itemStep = document.createElement('li');
+          if (index < currentStep) itemStep.className = 'complete';
+          if (index === currentStep) itemStep.className = 'current';
+          itemStep.textContent = step;
+          progress.appendChild(itemStep);
+        });
+        return progress;
+      }
+
+      async function authenticate(form, endpoint) {
+        var button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        setMessage(authMessage, '', false);
+        try {
+          var result = await request(endpoint, authOptions(Object.fromEntries(new FormData(form).entries())));
+          sessionStorage.setItem(tokenKey, result.token);
+          if (allowedReturn) {
+            location.replace(allowedReturn);
+            return;
+          }
+          showAccount();
+        } catch (error) {
+          setMessage(authMessage, error.message, false);
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      document.getElementById('showLogin').addEventListener('click', function () {
+        document.getElementById('loginForm').hidden = false;
+        document.getElementById('registerForm').hidden = true;
+        document.getElementById('showLogin').classList.remove('secondary');
+        document.getElementById('showRegister').classList.add('secondary');
+        setMessage(authMessage, '', false);
+      });
+      document.getElementById('showRegister').addEventListener('click', function () {
+        document.getElementById('loginForm').hidden = true;
+        document.getElementById('registerForm').hidden = false;
+        document.getElementById('showRegister').classList.remove('secondary');
+        document.getElementById('showLogin').classList.add('secondary');
+        setMessage(authMessage, '', false);
+      });
+      document.getElementById('loginForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        authenticate(event.currentTarget, '/api/account/login');
+      });
+      document.getElementById('registerForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        authenticate(event.currentTarget, '/api/account/register');
+      });
+      document.getElementById('profileForm').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var form = event.currentTarget;
+        var profile = Object.fromEntries(new FormData(form).entries());
+        var message = document.getElementById('profileMessage');
+        try {
+          var result = await request('/api/account/profile', authorizedOptions('POST', profile));
+          form.elements.name.value = result.account.name || '';
+          form.elements.phone.value = result.account.phone || '';
+          form.elements.dob.value = result.account.dob || '';
+          form.elements.residence.value = result.account.residence || '';
+          setMessage(message, 'Your details have been saved.', true);
+        } catch (error) {
+          setMessage(message, error.message, false);
+        }
+      });
+      document.getElementById('refreshApplications').addEventListener('click', async function (event) {
+        var button = event.currentTarget;
+        button.disabled = true;
+        setMessage(applicationMessage, '', false);
+        try {
+          await loadApplications(true);
+          if (!applicationMessage.textContent) setMessage(applicationMessage, 'Application statuses are up to date.', true);
+        } catch (error) {
+          if (error.status === 401) {
+            expireSession(error);
+          } else {
+            setMessage(applicationMessage, error.message, false);
+          }
+        } finally {
+          button.disabled = false;
+        }
+      });
+      document.getElementById('logoutButton').addEventListener('click', function () {
+        sessionStorage.removeItem(tokenKey);
+        accountPanel.hidden = true;
+        authPanel.hidden = false;
+        setMessage(authMessage, 'You have signed out.', true);
+        if (statusRefreshInterval) {
+          window.clearInterval(statusRefreshInterval);
+          statusRefreshInterval = null;
+        }
+      });
+
+      if (sessionStorage.getItem(tokenKey)) showAccount();
+    })();
+  </script>
+</body>
+</html>

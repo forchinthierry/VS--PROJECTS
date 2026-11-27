@@ -6,6 +6,20 @@ Your admin login was failing because **3 required environment variables were mis
 
 ---
 
+## Customer accounts and applications
+
+The site now supports customer account creation and sign-in at `account.html`. Customers can save their name, phone, date of birth, and residence; these fields are prefilled on loan, capital, and partnership applications. Their account page lists their submitted applications and checks for status changes every 30 seconds, with a manual refresh option. Staff continue to use the separate `admin.html` dashboard, which includes a Customer Accounts section. Deleting a customer account removes its login/profile and unlinks its applications, but keeps those application records in the admin dashboard.
+
+Account passwords are stored using PBKDF2-SHA-256 with 600,000 iterations; accounts created under the earlier 100,000-iteration setting are upgraded after a successful sign-in. Registration is limited to 5 attempts per IP per 15 minutes, and sign-in to 10 attempts per IP per 15 minutes. These counters are stored in the Worker D1 database and expired entries are periodically cleaned up. Customers can open My Account from the main site navigation and the application pages.
+
+Each customer account can have one active loan application, one active capital application, and one active partnership application at a time. A customer may submit another application of the same type after its status becomes `Rejected` or `Disbursed`. The Worker enforces this when receiving submissions and releases the slot when staff set either terminal status.
+
+In Cloudflare Dashboard, open the Worker settings and add an encrypted secret named `ACCOUNT_JWT_SECRET` for each environment you deploy (production and preview, if used). Use a strong random value, different from the admin JWT secret, and do not put it in source control. The Worker creates the account tables automatically; they are also included in `schema.sql`.
+
+Customer sessions currently last seven days. Account registration does not yet verify email addresses, and password reset is not configured; add those before relying on accounts for high-assurance identity verification.
+
+---
+
 ## 📋 What You Need to Do
 
 ### Step 1: Add Environment Variables to Cloudflare

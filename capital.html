@@ -79,6 +79,7 @@ form{max-width:760px;margin:0 auto}label{display:block;margin-top:16px;font-weig
     <button type="button" onclick="navigateWithTransition('terms.html')">Terms</button>
     <button type="button" onclick="navigateWithTransition('about.html')">About</button>
     <button type="button" onclick="navigateWithTransition('contact.html')">Contact Us</button>
+    <button type="button" onclick="navigateWithTransition('account.html')">My Account</button>
   </div>
 </header>
 
@@ -170,6 +171,25 @@ form{max-width:760px;margin:0 auto}label{display:block;margin-top:16px;font-weig
 const API_BASE='https://gspiritloans-api.forchinthierry.workers.dev';
 let step=1, saved=false, savedData=null;
 const form=document.getElementById('capitalForm');
+const editPayload=(()=>{try{return new URLSearchParams(location.search).get('source')==='admin'?JSON.parse(sessionStorage.getItem('clientApplicationEdit')||'null'):null}catch(e){return null}})();
+const adminToken=sessionStorage.getItem('gspirit_admin_token');
+const accountToken=sessionStorage.getItem('gspirit_account_token');
+if(editPayload&&editPayload.type==='capital'&&editPayload.row){
+ const r=editPayload.row;
+ const values={name:r.name,phone:r.phone,email:r.email,location:r.location,businessName:r.business_name,businessStage:r.business_stage,sector:r.sector,yearsOperating:r.years_operating,businessDescription:r.business_description,problemSolved:r.problem_solved,targetCustomers:r.target_customers,businessModel:r.business_model,website:r.website,capitalRequested:r.capital_requested,equityOffered:r.equity_offered,monthlyRevenue:r.monthly_revenue,monthlyExpenses:r.monthly_expenses,capitalUse:r.capital_use,assets:r.assets,team:r.team,competition:r.competition,traction:r.traction,registrationStatus:r.registration_status,investmentReason:r.investment_reason,additionalInfo:r.additional_info};
+ Object.keys(values).forEach(key=>{if(form.elements[key])form.elements[key].value=values[key]??''});
+ document.title='Edit Capital Application | G-Spirit Ventures';
+ document.querySelector('.hero h1').textContent='Edit Capital Application';
+ document.querySelector('.output-buttons').innerHTML='<button type="button" class="btn pdf" onclick="saveApplication().catch(error=>alert(error.message))">Save Application Changes</button><button type="button" class="btn" onclick="window.close()">Close Editor</button>';
+ const consent=form.elements.termsAccepted;if(consent){const container=consent.closest('div[style]');if(container)container.hidden=true;}
+}else if(!accountToken){
+ location.replace('account.html?return='+encodeURIComponent(location.pathname+location.search));
+}else{
+ fetch(API_BASE+'/api/account/profile',{headers:{'Authorization':'Bearer '+accountToken}})
+  .then(res=>{if(res.status===401)throw new Error('Please sign in again.');if(!res.ok)throw new Error('Could not load your saved details.');return res.json()})
+  .then(profile=>{form.elements.name.value=profile.name||'';form.elements.phone.value=profile.phone||'';form.elements.email.value=profile.email||'';form.elements.location.value=profile.residence||''})
+  .catch(error=>{console.error(error);if(error.message==='Please sign in again.'){sessionStorage.removeItem('gspirit_account_token');location.replace('account.html?return='+encodeURIComponent(location.pathname+location.search))}});
+}
 function fields(){return Object.fromEntries(new FormData(form).entries())}
 function validateStep(){
  const current=document.querySelector('.step[data-step="'+step+'"]');
@@ -211,15 +231,25 @@ async function saveApplication(){
  if(saved)return true;
  if(!validateAll())return false;
  const d=fields();
- const res=await fetch(API_BASE+'/api/capital',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
- if(!res.ok)throw new Error('Unable to submit application');
+ if(editPayload&&editPayload.type==='capital')return saveAdminCapitalEdit(d);
+ const res=await fetch(API_BASE+'/api/capital',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+accountToken},body:JSON.stringify(d)});
+ if(!res.ok){const error=await res.json();throw new Error(error.error||'Unable to submit application');}
  const result=await res.json(); if(!result.success)throw new Error('Application was not saved');
  saved=true;savedData=d;document.getElementById('success').style.display='block';return true;
+}
+async function saveAdminCapitalEdit(d){
+ if(!adminToken)throw new Error('Admin session expired. Sign in again and reopen this application.');
+ const fields={name:d.name,phone:d.phone,email:d.email,location:d.location,business_name:d.businessName,business_stage:d.businessStage,sector:d.sector,years_operating:d.yearsOperating,business_description:d.businessDescription,problem_solved:d.problemSolved,target_customers:d.targetCustomers,business_model:d.businessModel,website:d.website,capital_requested:d.capitalRequested,equity_offered:d.equityOffered,monthly_revenue:d.monthlyRevenue,monthly_expenses:d.monthlyExpenses,capital_use:d.capitalUse,assets:d.assets,team:d.team,competition:d.competition,traction:d.traction,registration_status:d.registrationStatus,investment_reason:d.investmentReason,additional_info:d.additionalInfo};
+ const res=await fetch(API_BASE+'/api/admin/applications/edit',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+adminToken},body:JSON.stringify({table:'capital_applications',id:editPayload.row.id,fields})});
+ const result=await res.json();if(!res.ok||!result.success)throw new Error(result.error||'Could not save application changes.');
+ saved=true;savedData=d;document.getElementById('success').textContent='✓ Capital application changes saved.';document.getElementById('success').style.display='block';
+ if(window.opener)window.opener.postMessage({type:'admin-application-edited',table:'capital_applications'},location.origin);
+ const saveButton=document.querySelector('.output-buttons button');if(saveButton){saveButton.textContent='Changes Saved';saveButton.disabled=true;}return true;
 }
 function validateAll(){
  for(let n=1;n<=3;n++){const current=document.querySelector('.step[data-step="'+n+'"]');for(const el of current.querySelectorAll('input,select,textarea'))if(!el.checkValidity()){showStep(n);el.reportValidity();return false}}
  const consent=document.querySelector('input[name="termsAccepted"]');
- if(!consent || !consent.checked){showStep(4);consent.reportValidity();return false;}
+ if(!(editPayload&&editPayload.type==='capital')&&(!consent || !consent.checked)){showStep(4);consent.reportValidity();return false;}
  return true;
 }
 function loadImageAsDataURL(url){
