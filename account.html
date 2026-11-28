@@ -35,6 +35,8 @@
     .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .message { min-height: 22px; margin: 10px 0 0; color: #a22d36; font-weight: 700; }
     .message.success { color: #16724f; }
+    .auth-inline-link { display: inline-block; margin-top: 12px; color: #2b3773; font-weight: 800; text-underline-offset: 3px; }
+    .reset-hint { margin: -4px 0 0; color: #5e6880; font-size: 13px; font-weight: 700; }
     [hidden] { display: none !important; }
     .application { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid #e7eaf1; }
     .application strong { display: block; color: #26345f; }
@@ -91,6 +93,7 @@
         <label>Email address<input name="email" type="email" autocomplete="email" required></label>
         <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
         <button type="submit">Sign in</button>
+        <a class="auth-inline-link" href="#" id="forgotPasswordLink">Forgot password?</a>
       </form>
       <form id="registerForm" autocomplete="on" hidden>
         <h2>Create your account</h2>
@@ -100,6 +103,17 @@
         <label>Password <span>(10 to 128 characters)</span><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
         <button type="submit">Create account</button>
       </form>
+      <form id="passwordResetForm" autocomplete="off" hidden>
+        <h2>Reset your password</h2>
+        <p class="intro">Enter the email address on your account. A masked hint will appear as you type.</p>
+        <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <p class="reset-hint" id="passwordResetHint" hidden></p>
+        <label>New password <span>(10 to 128 characters)</span><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
+        <label>Confirm new password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
+        <button type="submit">Save new password</button>
+        <button type="button" class="secondary" id="backToSignIn">Back to sign in</button>
+      </form>
+      <p class="message" id="passwordResetMessage" role="status" aria-live="polite" hidden></p>
       <p class="message" id="authMessage" role="status" aria-live="polite"></p>
     </section>
 
@@ -146,6 +160,11 @@
       var authPanel = document.getElementById('authPanel');
       var accountPanel = document.getElementById('accountPanel');
       var authMessage = document.getElementById('authMessage');
+      var passwordResetMessage = document.getElementById('passwordResetMessage');
+      var loginForm = document.getElementById('loginForm');
+      var registerForm = document.getElementById('registerForm');
+      var passwordResetForm = document.getElementById('passwordResetForm');
+      var authTabs = authPanel.querySelector('.auth-tabs');
       var applicationMessage = document.getElementById('applicationMessage');
       var returnTo = new URLSearchParams(location.search).get('return') || '';
       var allowedReturn = /^(\/?)(apply|capital|partner)\.html(?:[?#].*)?$/.test(returnTo)
@@ -207,6 +226,24 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body)
         };
+      }
+
+      function maskEmailAddress(value) {
+        var parts = String(value || '').trim().split('@');
+        if (parts.length !== 2 || !parts[0] || !parts[1]) return '';
+        var hiddenLength = Math.max(3, Math.min(8, parts[0].length - 1));
+        return parts[0].charAt(0) + '*'.repeat(hiddenLength) + '@' + parts[1];
+      }
+
+      function showSignIn(message) {
+        authTabs.hidden = false;
+        loginForm.hidden = false;
+        registerForm.hidden = true;
+        passwordResetForm.hidden = true;
+        passwordResetMessage.hidden = true;
+        document.getElementById('showLogin').classList.remove('secondary');
+        document.getElementById('showRegister').classList.add('secondary');
+        setMessage(authMessage, message || '', Boolean(message));
       }
 
       function authorizedOptions(method, body) {
@@ -432,6 +469,59 @@
         document.getElementById('showRegister').classList.remove('secondary');
         document.getElementById('showLogin').classList.add('secondary');
         setMessage(authMessage, '', false);
+      });
+      document.getElementById('forgotPasswordLink').addEventListener('click', function (event) {
+        event.preventDefault();
+        var email = loginForm.elements.email.value.trim();
+        passwordResetForm.reset();
+        passwordResetForm.elements.email.value = email;
+        var hint = document.getElementById('passwordResetHint');
+        var masked = maskEmailAddress(email);
+        hint.textContent = masked ? 'Email hint: ' + masked : '';
+        hint.hidden = !masked;
+        authTabs.hidden = true;
+        loginForm.hidden = true;
+        registerForm.hidden = true;
+        passwordResetForm.hidden = false;
+        passwordResetMessage.hidden = true;
+        setMessage(authMessage, '', false);
+      });
+      document.getElementById('backToSignIn').addEventListener('click', function () {
+        showSignIn('');
+      });
+      passwordResetForm.elements.email.addEventListener('input', function (event) {
+        var hint = document.getElementById('passwordResetHint');
+        var masked = maskEmailAddress(event.currentTarget.value);
+        hint.textContent = masked ? 'Email hint: ' + masked : '';
+        hint.hidden = !masked;
+      });
+      passwordResetForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var form = event.currentTarget;
+        var email = form.elements.email.value.trim().toLowerCase();
+        var password = form.elements.password.value;
+        var confirmPassword = form.elements.confirmPassword.value;
+        var button = form.querySelector('button[type="submit"]');
+        setMessage(passwordResetMessage, '', false);
+        passwordResetMessage.hidden = false;
+        if (password !== confirmPassword) {
+          setMessage(passwordResetMessage, 'The passwords do not match.', false);
+          return;
+        }
+        button.disabled = true;
+        button.textContent = 'Saving…';
+        try {
+          await request('/api/account/password-reset', authOptions({ email: email, password: password }));
+          form.reset();
+          loginForm.elements.email.value = email;
+          showSignIn('Your password has been updated. Sign in with your new password.');
+        } catch (error) {
+          setMessage(passwordResetMessage, error.message, false);
+          passwordResetMessage.hidden = false;
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Save new password';
+        }
       });
       document.getElementById('loginForm').addEventListener('submit', function (event) {
         event.preventDefault();

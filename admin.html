@@ -1671,13 +1671,18 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
         var row = currentData.find(function (item) { return item.id === id; });
         if (row) {
           row.status = newStatus;
+          if (table === 'loan_applications' && normalizeStatus(newStatus) === 'disbursed') {
+            row.approved_amount_locked = 1;
+          }
         }
         renderSummaryPanels();
         renderCurrentView();
         updateWorkspaceUI();
       })
-      .catch(function () {
-        alert('Failed to update status. Try again.');
+      .catch(function (error) {
+        alert(error.message || 'Failed to update status. Try again.');
+        var row = currentData.find(function (item) { return item.id === id; });
+        if (row) selectEl.value = row.status || 'New';
       });
     }
 
@@ -1700,7 +1705,17 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
           body: JSON.stringify({ id: id, approvedAmount: approvedAmount })
         });
         var result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.error || 'Could not save the approved amount.');
+        if (!response.ok || !result.success) {
+          if (result.approved_amount_locked) {
+            var lockedRow = currentData.find(function (item) { return Number(item.id) === Number(id); });
+            if (lockedRow) {
+              lockedRow.approved_amount_locked = 1;
+              lockedRow.status = result.status || lockedRow.status;
+              renderCurrentView();
+            }
+          }
+          throw new Error(result.error || 'Could not save the approved amount.');
+        }
         var row = currentData.find(function (item) { return Number(item.id) === Number(id); });
         if (row) row.approved_amount = result.approved_amount;
         input.value = result.approved_amount === null ? '' : result.approved_amount;
@@ -2131,6 +2146,8 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
         var loanActionHandler = canGenerateAgreement
           ? "openAgreement('loan', " + r.id + ")"
           : "openSubmittedApplication(" + r.id + ")";
+        var amountLocked = Number(r.approved_amount_locked) === 1 || normalizeStatus(r.status) === 'disbursed';
+        var amountDisabled = amountLocked ? ' disabled' : '';
         html += '<tr>' +
           '<td><input type="checkbox" class="row-select" onchange="toggleSelection(this, ' + r.id + ')"' + checked + '></td>' +
           '<td>' + (index + 1) + '</td>' +
@@ -2141,7 +2158,7 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
           '<td>' + (r.dob || '') + '</td>' +
           '<td>' + (r.residence || '') + '</td>' +
           '<td>' + Number(r.amount || 0).toLocaleString() + ' XAF</td>' +
-          '<td><div class="approved-amount-editor"><input type="number" min="1" step="1" aria-label="Approved amount for loan application ' + Number(r.id) + '" placeholder="Same as requested" value="' + (Number.isFinite(Number(r.approved_amount)) && Number(r.approved_amount) > 0 ? Number(r.approved_amount) : '') + '"><button type="button" class="approved-amount-save" onclick="saveApprovedLoanAmount(' + Number(r.id) + ', this)">Save amount</button><small>Leave blank to approve the requested amount. Save before setting status to Approved.</small></div></td>' +
+          '<td><div class="approved-amount-editor"><input type="number" min="1" step="1" aria-label="Approved amount for loan application ' + Number(r.id) + '" placeholder="Same as requested" value="' + (Number.isFinite(Number(r.approved_amount)) && Number(r.approved_amount) > 0 ? Number(r.approved_amount) : '') + '"' + amountDisabled + '><button type="button" class="approved-amount-save" onclick="saveApprovedLoanAmount(' + Number(r.id) + ', this)"' + amountDisabled + '>' + (amountLocked ? 'Locked' : 'Save amount') + '</button><small>' + (amountLocked ? 'Locked after disbursement.' : 'Leave blank to approve the requested amount. Save before setting status to Approved.') + '</small></div></td>' +
           '<td>' + (r.term || '') + '</td>' +
           '<td>' + (r.purpose || '') + '</td>' +
           '<td>' + Number(r.income || 0).toLocaleString() + '</td>' +

@@ -16,7 +16,7 @@ Each customer account can have one active loan application, one active capital a
 
 In Cloudflare Dashboard, open the Worker settings and add an encrypted secret named `ACCOUNT_JWT_SECRET` for each environment you deploy (production and preview, if used). Use a strong random value, different from the admin JWT secret, and do not put it in source control. The Worker creates the account tables automatically; they are also included in `schema.sql`.
 
-Customer sessions currently last seven days. Account registration does not yet verify email addresses, and password reset is not configured; add those before relying on accounts for high-assurance identity verification.
+Customer sessions currently last seven days. Password reset currently matches the full account email but does not verify ownership through email delivery; anyone who knows the full address could reset that account. Configure email verification before relying on accounts for high-assurance identity verification.
 
 ---
 

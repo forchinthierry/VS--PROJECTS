@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS loan_applications (
   surety_relation TEXT,
   collateral TEXT,
   approved_amount REAL,
+  approved_amount_locked INTEGER NOT NULL DEFAULT 0,
   status TEXT DEFAULT 'New'
 );
 
@@ -163,6 +164,7 @@ CREATE TABLE IF NOT EXISTS customer_accounts (
   password_hash TEXT NOT NULL,
   password_salt TEXT NOT NULL,
   password_iterations INTEGER NOT NULL DEFAULT 100000,
+  session_version INTEGER NOT NULL DEFAULT 1,
   name TEXT NOT NULL DEFAULT '',
   phone TEXT NOT NULL DEFAULT '',
   dob TEXT NOT NULL DEFAULT '',

@@ -117,14 +117,14 @@ export default {
         return null;
       }
       const account = await env.DB.prepare(
-        'SELECT id FROM customer_accounts WHERE id = ?'
+        'SELECT id, session_version FROM customer_accounts WHERE id = ?'
       ).bind(Number(claims.sub)).first();
-      return account ? claims : null;
+      return account && Number(claims.version || 1) === Number(account.session_version || 1) ? claims : null;
     }
 
-    async function checkAccountRateLimit(request, action, limit) {
+    async function checkAccountRateLimit(request, action, limit, identity = '') {
       const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip));
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(identity ? ip + '\n' + identity : ip));
       const key = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, '0')).join('');
       const now = Math.floor(Date.now() / 1000);
       const row = await env.DB.prepare(`
@@ -323,6 +323,7 @@ export default {
           surety_address TEXT,
           surety_relation TEXT,
           collateral TEXT,
+          approved_amount_locked INTEGER NOT NULL DEFAULT 0,
           status TEXT DEFAULT 'New'
         )
       `).run();
@@ -333,6 +334,7 @@ export default {
         surety_address: 'TEXT',
         surety_relation: 'TEXT',
         approved_amount: 'REAL',
+        approved_amount_locked: 'INTEGER NOT NULL DEFAULT 0',
       })) {
         try {
           await env.DB.prepare(
@@ -342,6 +344,12 @@ export default {
           if (!String(error.message || '').toLowerCase().includes('duplicate column')) throw error;
         }
       }
+
+      // Treat existing disbursed loans as locked as well as future ones.
+      await env.DB.prepare(`
+        UPDATE loan_applications SET approved_amount_locked = 1
+        WHERE lower(trim(coalesce(status, ''))) = 'disbursed' AND approved_amount_locked = 0
+      `).run();
 
       await env.DB.prepare(`
         CREATE TABLE IF NOT EXISTS partnership_applications (
@@ -505,6 +513,7 @@ export default {
           password_hash TEXT NOT NULL,
           password_salt TEXT NOT NULL,
           password_iterations INTEGER NOT NULL DEFAULT 100000,
+          session_version INTEGER NOT NULL DEFAULT 1,
           name TEXT NOT NULL DEFAULT '',
           phone TEXT NOT NULL DEFAULT '',
           dob TEXT NOT NULL DEFAULT '',
@@ -516,6 +525,12 @@ export default {
       // Upgrade databases created before password iteration counts were stored.
       try {
         await env.DB.prepare('ALTER TABLE customer_accounts ADD COLUMN password_iterations INTEGER NOT NULL DEFAULT 100000').run();
+      } catch (error) {
+        if (!String(error.message || '').toLowerCase().includes('duplicate column')) throw error;
+      }
+
+      try {
+        await env.DB.prepare('ALTER TABLE customer_accounts ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1').run();
       } catch (error) {
         if (!String(error.message || '').toLowerCase().includes('duplicate column')) throw error;
       }
@@ -634,7 +649,8 @@ export default {
         const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
         const passwordHash = await hashPassword(temporaryPassword, salt);
         await env.DB.prepare(`
-          UPDATE customer_accounts SET password_hash = ?, password_salt = ?, password_iterations = 100000
+          UPDATE customer_accounts SET password_hash = ?, password_salt = ?, password_iterations = 100000,
+            session_version = session_version + 1
           WHERE id = ?
         `).bind(passwordHash, salt, accountId).run();
         return json({ success: true, temporary_password: temporaryPassword });
@@ -678,7 +694,7 @@ export default {
         const name = String(data.name || '').trim();
         const phone = String(data.phone || '').trim();
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           return json({ error: 'Enter a valid email address.' }, 400);
         }
         if (password.length < 10 || password.length > 128) {
@@ -710,7 +726,7 @@ export default {
           'SELECT id, email, name, phone, dob, residence FROM customer_accounts WHERE email = ?'
         ).bind(email).first();
         const token = await createJWT(
-          { sub: String(account.id), role: 'customer' },
+          { sub: String(account.id), role: 'customer', version: 1 },
           env.ACCOUNT_JWT_SECRET
         );
         return json({ success: true, token, account });
@@ -731,7 +747,7 @@ export default {
           return json({ error: 'Invalid email or password.' }, 401);
         }
         const account = await env.DB.prepare(`
-          SELECT id, email, password_hash, password_salt, password_iterations, name, phone, dob, residence
+          SELECT id, email, password_hash, password_salt, password_iterations, session_version, name, phone, dob, residence
           FROM customer_accounts WHERE email = ?
         `).bind(email).first();
 
@@ -741,13 +757,53 @@ export default {
         }
 
         const token = await createJWT(
-          { sub: String(account.id), role: 'customer' },
+          { sub: String(account.id), role: 'customer', version: Number(account.session_version || 1) },
           env.ACCOUNT_JWT_SECRET
         );
         delete account.password_hash;
         delete account.password_salt;
         delete account.password_iterations;
+        delete account.session_version;
         return json({ success: true, token, account });
+      }
+
+      if (url.pathname === '/api/account/password-reset' && request.method === 'POST') {
+        if (!env.ACCOUNT_JWT_SECRET) {
+          return json({ error: 'Customer account authentication is not configured on the Worker.' }, 500);
+        }
+        if (!(await checkAccountRateLimit(request, 'password-reset', 5))) {
+          return json({ error: 'Too many password reset attempts. Please try again in 15 minutes.' }, 429);
+        }
+
+        const data = await request.json();
+        const email = String(data.email || '').trim().toLowerCase();
+        const password = String(data.password || '');
+        if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return json({ error: 'Enter a valid email address.' }, 400);
+        }
+        if (password.length < 10 || password.length > 128) {
+          return json({ error: 'Password must be between 10 and 128 characters.' }, 400);
+        }
+        if (!(await checkAccountRateLimit(request, 'password-reset-email', 3, email))) {
+          return json({ error: 'Too many reset attempts for this email. Please try again in 15 minutes.' }, 429);
+        }
+
+        const account = await env.DB.prepare(
+          'SELECT id FROM customer_accounts WHERE email = ?'
+        ).bind(email).first();
+        if (!account) return json({ error: 'No account was found for that email address.' }, 404);
+
+        const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)))
+          .map((value) => value.toString(16).padStart(2, '0'))
+          .join('');
+        const passwordHash = await hashPassword(password, salt);
+        await env.DB.prepare(`
+          UPDATE customer_accounts
+          SET password_hash = ?, password_salt = ?, password_iterations = 100000,
+            session_version = session_version + 1
+          WHERE id = ?
+        `).bind(passwordHash, salt, account.id).run();
+        return json({ success: true, message: 'Password updated. Sign in with your new password.' });
       }
 
       if (url.pathname === '/api/account/profile' && request.method === 'GET') {
@@ -1355,9 +1411,16 @@ export default {
         if (!Number.isSafeInteger(id) || id < 1) return json({ error: 'A valid loan application id is required.' }, 400);
 
         const application = await env.DB.prepare(
-          'SELECT amount FROM loan_applications WHERE id = ?'
+          'SELECT amount, approved_amount_locked, status FROM loan_applications WHERE id = ?'
         ).bind(id).first();
         if (!application) return json({ error: 'Loan application not found.' }, 404);
+        if (Number(application.approved_amount_locked) === 1 || String(application.status || '').trim().toLowerCase() === 'disbursed') {
+          return json({
+            error: 'The approved amount is locked because this loan has been disbursed.',
+            approved_amount_locked: 1,
+            status: application.status,
+          }, 409);
+        }
 
         let approvedAmount = null;
         if (data.approvedAmount !== null && data.approvedAmount !== undefined && data.approvedAmount !== '') {
@@ -1368,8 +1431,22 @@ export default {
           if (Math.abs(parsedAmount - Number(application.amount || 0)) > 0.005) approvedAmount = parsedAmount;
         }
 
-        await env.DB.prepare('UPDATE loan_applications SET approved_amount = ? WHERE id = ?')
-          .bind(approvedAmount, id).run();
+        const update = await env.DB.prepare(`
+          UPDATE loan_applications SET approved_amount = ?
+          WHERE id = ? AND approved_amount_locked = 0
+            AND lower(trim(coalesce(status, ''))) != 'disbursed'
+        `).bind(approvedAmount, id).run();
+        if (!Number(update.meta.changes)) {
+          const latest = await env.DB.prepare(
+            'SELECT status, approved_amount_locked FROM loan_applications WHERE id = ?'
+          ).bind(id).first();
+          if (!latest) return json({ error: 'Loan application not found.' }, 404);
+          return json({
+            error: 'The approved amount is locked because this loan has been disbursed.',
+            approved_amount_locked: Number(latest.approved_amount_locked) || 0,
+            status: latest.status,
+          }, 409);
+        }
         return json({ success: true, approved_amount: approvedAmount });
       }
 
@@ -1448,11 +1525,19 @@ export default {
           }
         }
 
-        await env.DB.prepare(
-          `UPDATE ${table} SET status = ? WHERE id = ?`
-        )
-          .bind(status, id)
-          .run();
+        if (table === 'loan_applications') {
+          await env.DB.prepare(`
+            UPDATE loan_applications SET status = ?,
+              approved_amount_locked = CASE
+                WHEN lower(trim(?)) = 'disbursed' THEN 1
+                ELSE approved_amount_locked
+              END
+            WHERE id = ?
+          `).bind(status, status, id).run();
+        } else {
+          await env.DB.prepare(`UPDATE ${table} SET status = ? WHERE id = ?`)
+            .bind(status, id).run();
+        }
 
         if (applicationType && linkedUserId !== null && terminalStatus) {
           await env.DB.prepare(`
