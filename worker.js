@@ -332,6 +332,7 @@ export default {
         surety_phone: 'TEXT',
         surety_address: 'TEXT',
         surety_relation: 'TEXT',
+        approved_amount: 'REAL',
       })) {
         try {
           await env.DB.prepare(
@@ -631,9 +632,9 @@ export default {
         const bytes = crypto.getRandomValues(new Uint8Array(18));
         const temporaryPassword = 'GS-' + Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
         const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-        const passwordHash = await hashPassword(temporaryPassword, salt, 600000);
+        const passwordHash = await hashPassword(temporaryPassword, salt);
         await env.DB.prepare(`
-          UPDATE customer_accounts SET password_hash = ?, password_salt = ?, password_iterations = 600000
+          UPDATE customer_accounts SET password_hash = ?, password_salt = ?, password_iterations = 100000
           WHERE id = ?
         `).bind(passwordHash, salt, accountId).run();
         return json({ success: true, temporary_password: temporaryPassword });
@@ -693,7 +694,8 @@ export default {
         const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)))
           .map((value) => value.toString(16).padStart(2, '0'))
           .join('');
-        const passwordIterations = 600000;
+        // Cloudflare Workers Web Crypto rejects PBKDF2 counts above 100,000.
+        const passwordIterations = 100000;
         const passwordHash = await hashPassword(password, salt, passwordIterations);
         const result = await env.DB.prepare(`
           INSERT OR IGNORE INTO customer_accounts (email, password_hash, password_salt, password_iterations, name, phone, created_at)
@@ -736,12 +738,6 @@ export default {
         if (!account || !password ||
             await hashPassword(password, account.password_salt, account.password_iterations || 100000) !== account.password_hash) {
           return json({ error: 'Invalid email or password.' }, 401);
-        }
-
-        if ((account.password_iterations || 100000) < 600000) {
-          const upgradedHash = await hashPassword(password, account.password_salt, 600000);
-          await env.DB.prepare('UPDATE customer_accounts SET password_hash = ?, password_iterations = 600000 WHERE id = ?')
-            .bind(upgradedHash, account.id).run();
         }
 
         const token = await createJWT(
@@ -793,17 +789,20 @@ export default {
         const claims = await getAccountClaims(request);
         if (!claims) return json({ error: 'Sign in to access your applications.' }, 401);
         const { results } = await env.DB.prepare(`
-          SELECT 'loan' AS type, a.id, a.created_at, a.status, a.amount AS value
+          SELECT 'loan' AS type, a.id, a.created_at, a.status, a.amount AS value,
+            a.approved_amount AS approved_value, a.term AS term
           FROM customer_application_refs r
           JOIN loan_applications a ON a.id = r.application_id
           WHERE r.user_id = ? AND r.application_type = 'loan'
           UNION ALL
-          SELECT 'capital' AS type, a.id, a.created_at, a.status, a.capital_requested AS value
+          SELECT 'capital' AS type, a.id, a.created_at, a.status, a.capital_requested AS value,
+            NULL AS approved_value, NULL AS term
           FROM customer_application_refs r
           JOIN capital_applications a ON a.id = r.application_id
           WHERE r.user_id = ? AND r.application_type = 'capital'
           UNION ALL
-          SELECT 'partnership' AS type, a.id, a.created_at, a.status, a.total_contribution AS value
+          SELECT 'partnership' AS type, a.id, a.created_at, a.status, a.total_contribution AS value,
+            NULL AS approved_value, NULL AS term
           FROM customer_application_refs r
           JOIN partnership_applications a ON a.id = r.application_id
           WHERE r.user_id = ? AND r.application_type = 'partnership'
@@ -1341,6 +1340,37 @@ export default {
           .all();
 
         return json(results);
+      }
+
+      /*
+       * ============================================================
+       * ADMIN: SET APPROVED LOAN AMOUNT
+       * ============================================================
+       */
+
+      if (url.pathname === '/api/admin/loan-approved-amount' && request.method === 'POST') {
+        if (!(await isAuthorized(request))) return json({ error: 'Unauthorized' }, 401);
+        const data = await request.json();
+        const id = Number(data.id);
+        if (!Number.isSafeInteger(id) || id < 1) return json({ error: 'A valid loan application id is required.' }, 400);
+
+        const application = await env.DB.prepare(
+          'SELECT amount FROM loan_applications WHERE id = ?'
+        ).bind(id).first();
+        if (!application) return json({ error: 'Loan application not found.' }, 404);
+
+        let approvedAmount = null;
+        if (data.approvedAmount !== null && data.approvedAmount !== undefined && data.approvedAmount !== '') {
+          const parsedAmount = Number(data.approvedAmount);
+          if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+            return json({ error: 'Approved amount must be a positive number.' }, 400);
+          }
+          if (Math.abs(parsedAmount - Number(application.amount || 0)) > 0.005) approvedAmount = parsedAmount;
+        }
+
+        await env.DB.prepare('UPDATE loan_applications SET approved_amount = ? WHERE id = ?')
+          .bind(approvedAmount, id).run();
+        return json({ success: true, approved_amount: approvedAmount });
       }
 
       /*

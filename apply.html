@@ -1295,9 +1295,7 @@
     var form = document.getElementById('loanForm');
     var accountToken = sessionStorage.getItem('gspirit_account_token');
 
-    if (!accountToken) {
-      location.replace('account.html?return=' + encodeURIComponent(location.pathname + location.search));
-    } else {
+    if (accountToken) {
       fetch(API_BASE + '/api/account/profile', {
         headers: { 'Authorization': 'Bearer ' + accountToken }
       }).then(function (res) {

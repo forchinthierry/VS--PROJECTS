@@ -722,6 +722,11 @@
       box-shadow: 0 8px 18px rgba(37,118,239,0.18);
     }
 
+    .approved-amount-editor { display: grid; gap: 6px; min-width: 150px; }
+    .approved-amount-editor input { width: 120px; min-height: 34px; padding: 6px 8px; border: 1px solid #cbd3df; border-radius: 7px; font: inherit; }
+    .approved-amount-editor small { display: block; max-width: 170px; color: #667085; font-size: 10px; }
+    .approved-amount-save { border: 0; border-radius: 7px; padding: 6px 9px; background: #176b4b; color: #fff; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+
     .empty-state {
       padding: 52px 24px;
       text-align: center;
@@ -1676,6 +1681,39 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
       });
     }
 
+    async function saveApprovedLoanAmount(id, button) {
+      var editor = button.closest('.approved-amount-editor');
+      var input = editor.querySelector('input');
+      var rawAmount = input.value.trim();
+      var approvedAmount = rawAmount === '' ? null : Number(rawAmount);
+      if (approvedAmount !== null && (!Number.isFinite(approvedAmount) || approvedAmount <= 0)) {
+        alert('Enter a positive approved amount, or leave the field blank to use the requested amount.');
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'Saving…';
+      try {
+        var response = await fetch(API_BASE + '/api/admin/loan-approved-amount', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + adminToken },
+          body: JSON.stringify({ id: id, approvedAmount: approvedAmount })
+        });
+        var result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Could not save the approved amount.');
+        var row = currentData.find(function (item) { return Number(item.id) === Number(id); });
+        if (row) row.approved_amount = result.approved_amount;
+        input.value = result.approved_amount === null ? '' : result.approved_amount;
+        button.textContent = 'Saved';
+        window.setTimeout(function () { button.textContent = 'Save amount'; }, 1600);
+      } catch (error) {
+        alert(error.message || 'Could not save the approved amount.');
+        button.textContent = 'Save amount';
+      } finally {
+        button.disabled = false;
+      }
+    }
+
     function normalizeStatus(status) {
       return (status || '').toString().trim().replace(/\s+/g, ' ').toLowerCase();
     }
@@ -2084,7 +2122,7 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
       }
       var html = '<table class="application-table application-table--jobs"><thead><tr>' +
         '<th><input type="checkbox" id="selectAllBox" aria-label="Select all visible job applications" title="Select all visible job applications" onclick="toggleSelectAll(this.checked)"></th>' +
-        '<th>#</th><th>Date</th><th>Name</th><th>Phone</th><th>Email</th><th>DOB</th><th>Residence</th><th>Amount</th><th>Term</th><th>Purpose</th><th>Income</th><th>Employment</th><th>Surety Name</th><th>Surety Phone</th><th>Surety Address</th><th>Surety Relation</th><th>Collateral</th><th>Status</th><th>Action</th>' +
+        '<th>#</th><th>Date</th><th>Name</th><th>Phone</th><th>Email</th><th>DOB</th><th>Residence</th><th>Amount requested (XAF)</th><th>Approved amount (XAF)</th><th>Term</th><th>Purpose</th><th>Income</th><th>Employment</th><th>Surety Name</th><th>Surety Phone</th><th>Surety Address</th><th>Surety Relation</th><th>Collateral</th><th>Status</th><th>Action</th>' +
         '</tr></thead><tbody>';
       rows.forEach(function (r, index) {
         var checked = selectedIds[r.id] ? ' checked' : '';
@@ -2103,6 +2141,7 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
           '<td>' + (r.dob || '') + '</td>' +
           '<td>' + (r.residence || '') + '</td>' +
           '<td>' + Number(r.amount || 0).toLocaleString() + ' XAF</td>' +
+          '<td><div class="approved-amount-editor"><input type="number" min="1" step="1" aria-label="Approved amount for loan application ' + Number(r.id) + '" placeholder="Same as requested" value="' + (Number.isFinite(Number(r.approved_amount)) && Number(r.approved_amount) > 0 ? Number(r.approved_amount) : '') + '"><button type="button" class="approved-amount-save" onclick="saveApprovedLoanAmount(' + Number(r.id) + ', this)">Save amount</button><small>Leave blank to approve the requested amount. Save before setting status to Approved.</small></div></td>' +
           '<td>' + (r.term || '') + '</td>' +
           '<td>' + (r.purpose || '') + '</td>' +
           '<td>' + Number(r.income || 0).toLocaleString() + '</td>' +

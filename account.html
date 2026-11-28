@@ -96,7 +96,7 @@
         <button type="submit">Create account</button>
       </form>
       <p class="message" id="authMessage" role="status" aria-live="polite"></p>
-      <a class="guest-link" id="guestLink" href="index.html">Continue without an account</a>
+      <a class="guest-link" id="guestLink" href="apply.html">Continue without an account</a>
     </section>
 
     <section id="accountPanel" hidden>
@@ -120,7 +120,7 @@
       </section>
       <section class="card">
         <h2>Your applications</h2>
-        <p class="intro">Each submitted application appears here with its amount summary and current status. Loan summaries include the estimated processing fee and amount to receive.</p>
+        <p class="intro">Each submitted application appears here with its amount summary and current status. Approved loan summaries include the approved amount, processing fee, amount to receive, term, and repayment figures.</p>
         <div class="links" style="margin-bottom:16px">
           <a class="button" href="apply.html">Start a loan application</a>
           <a class="button" href="capital.html">Request capital</a>
@@ -302,9 +302,26 @@
         appendSummaryItem(summary, amountLabel, formatXaf(amount));
 
         if (item.type === 'loan') {
-          var processingFee = amount * loanProcessingFeeRate;
-          appendSummaryItem(summary, 'Processing fee (10%)', formatXaf(processingFee));
-          appendSummaryItem(summary, 'Estimated amount to receive', formatXaf(amount - processingFee), 'amount-to-receive');
+          appendSummaryItem(summary, 'Term', item.term || '—');
+          var status = String(item.status || '').trim().toLowerCase();
+          var isApproved = status === 'approved' || status === 'disbursed';
+          if (isApproved) {
+            var approvedAmount = Number(item.approved_value);
+            var hasApprovedOverride = Number.isFinite(approvedAmount) && approvedAmount > 0 && Math.abs(approvedAmount - amount) > 0.005;
+            var principal = hasApprovedOverride ? approvedAmount : amount;
+            if (hasApprovedOverride) appendSummaryItem(summary, 'Amount approved', formatXaf(principal));
+
+            var processingFee = principal * loanProcessingFeeRate;
+            var monthsMatch = String(item.term || '').match(/^(\d+)/);
+            var months = monthsMatch ? Number(monthsMatch[1]) : 0;
+            var totalPayback = months > 0 ? principal + (principal * 0.10 * months) : 0;
+            appendSummaryItem(summary, 'Processing fee (10%)', formatXaf(processingFee));
+            appendSummaryItem(summary, 'Amount to receive', formatXaf(principal - processingFee), 'amount-to-receive');
+            if (months > 0) {
+              appendSummaryItem(summary, 'Total amount to pay back', formatXaf(totalPayback));
+              appendSummaryItem(summary, 'Monthly payback', formatXaf(totalPayback / months));
+            }
+          }
         }
         return summary;
       }

@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS loan_applications (
   surety_address TEXT,
   surety_relation TEXT,
   collateral TEXT,
+  approved_amount REAL,
   status TEXT DEFAULT 'New'
 );
 
