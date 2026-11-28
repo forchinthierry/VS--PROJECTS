@@ -10,7 +10,11 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: #f3f5fa; color: #27314c; font-family: Nunito, Arial, sans-serif; }
+    body { margin: 0; min-height: 100vh; background: #f3f5fa; color: #27314c; font-family: Nunito, Arial, sans-serif; opacity: 1; transition: opacity .28s ease, transform .28s ease; }
+    body.is-entering, body.is-exiting { opacity: 0; transform: translateY(8px); }
+    body.is-exiting { transform: translateY(-6px); }
+    .page-overlay { position: fixed; inset: 0; z-index: 999; background: #f3f5fa; opacity: 0; pointer-events: none; transition: opacity .28s ease; }
+    .page-overlay.is-visible { opacity: 1; }
     header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px max(20px, calc((100% - 1040px) / 2)); background: #2b3773; color: #fff; }
     header a { color: #fff; font-weight: 800; text-decoration: none; }
     header img { display: block; width: auto; height: 48px; }
@@ -31,7 +35,6 @@
     .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .message { min-height: 22px; margin: 10px 0 0; color: #a22d36; font-weight: 700; }
     .message.success { color: #16724f; }
-    .guest-link { display: inline-block; margin-top: 16px; color: #2b3773; font-weight: 800; text-underline-offset: 3px; }
     [hidden] { display: none !important; }
     .application { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid #e7eaf1; }
     .application strong { display: block; color: #26345f; }
@@ -65,9 +68,11 @@
       .application-state { min-width: 0; text-align: left; }
       .application-tools { align-items: flex-start; flex-direction: column; }
     }
+    @media (prefers-reduced-motion: reduce) { body, .page-overlay { transition: none; } }
   </style>
 </head>
-<body>
+<body class="is-entering">
+  <div class="page-overlay" aria-hidden="true"></div>
   <header>
     <a href="index.html" aria-label="G-Spirit Ventures home"><img src="logo.png" alt="G-Spirit Ventures"></a>
     <a href="index.html">Back to website</a>
@@ -96,7 +101,6 @@
         <button type="submit">Create account</button>
       </form>
       <p class="message" id="authMessage" role="status" aria-live="polite"></p>
-      <a class="guest-link" id="guestLink" href="apply.html">Continue without an account</a>
     </section>
 
     <section id="accountPanel" hidden>
@@ -147,9 +151,38 @@
       var allowedReturn = /^(\/?)(apply|capital|partner)\.html(?:[?#].*)?$/.test(returnTo)
         ? returnTo
         : '';
-      if (allowedReturn) document.getElementById('guestLink').href = allowedReturn;
+      var mode = new URLSearchParams(location.search).get('mode');
       var lastStatuses = Object.create(null);
       var statusRefreshInterval = null;
+
+      function navigateTo(target, replace) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if (replace) location.replace(target);
+          else location.href = target;
+          return;
+        }
+        document.body.classList.add('is-exiting');
+        document.querySelector('.page-overlay').classList.add('is-visible');
+        window.setTimeout(function () {
+          if (replace) location.replace(target);
+          else location.href = target;
+        }, 240);
+      }
+
+      window.addEventListener('pageshow', function () {
+        document.body.classList.remove('is-exiting');
+        document.querySelector('.page-overlay').classList.remove('is-visible');
+        requestAnimationFrame(function () { document.body.classList.remove('is-entering'); });
+      });
+
+      document.addEventListener('click', function (event) {
+        var anchor = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+        if (!anchor || anchor.target === '_blank') return;
+        var href = anchor.getAttribute('href');
+        if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || /^https?:\/\//i.test(href)) return;
+        event.preventDefault();
+        navigateTo(href, false);
+      });
       var loanProcessingFeeRate = 0.10;
 
       function setMessage(element, text, success) {
@@ -375,7 +408,7 @@
           var result = await request(endpoint, authOptions(Object.fromEntries(new FormData(form).entries())));
           sessionStorage.setItem(tokenKey, result.token);
           if (allowedReturn) {
-            location.replace(allowedReturn);
+            navigateTo(allowedReturn, true);
             return;
           }
           showAccount();
@@ -452,7 +485,18 @@
         }
       });
 
-      if (sessionStorage.getItem(tokenKey)) showAccount();
+      if (mode === 'register') {
+        document.getElementById('loginForm').hidden = true;
+        document.getElementById('registerForm').hidden = false;
+        document.getElementById('showRegister').classList.remove('secondary');
+        document.getElementById('showLogin').classList.add('secondary');
+      }
+
+      if (sessionStorage.getItem(tokenKey) && allowedReturn) {
+        navigateTo(allowedReturn, true);
+      } else if (sessionStorage.getItem(tokenKey)) {
+        showAccount();
+      }
     })();
   </script>
 </body>

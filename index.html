@@ -466,6 +466,7 @@
     .desktop-nav { display: flex; align-items: center; gap: 24px; }
     .desktop-nav a { color: #fff; font-size: 13px; text-decoration: none; }
     .desktop-nav a:hover { color: #ffd98d; }
+    .desktop-nav .nav-login { font-weight: 800; }
     .nav-cta { padding: 10px 15px; border-radius: 8px; background: var(--gold); color: #fff !important; font-weight: 800; }
 
     .company-main { position: relative; z-index: 2; }
@@ -499,6 +500,16 @@
     .hero-panel-row b { display: block; color: var(--blue); font-size: 14px; }
     .hero-panel-row span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
     .hero-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 9px; background: #edf7f5; font-size: 20px; flex: 0 0 auto; }
+
+    .account-entry { background: linear-gradient(135deg, #eef5f5, #f8f9fc); border-top: 1px solid #e0e8ee; border-bottom: 1px solid #e0e8ee; }
+    .account-entry-inner { max-width: 1120px; margin: 0 auto; padding: 48px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .account-entry-card { display: flex; flex-direction: column; align-items: flex-start; min-height: 220px; padding: 27px; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 30px rgba(24,43,86,.07); }
+    .account-entry-card h2 { margin: 0 0 8px; color: var(--blue); font: 600 25px 'Fredoka', sans-serif; }
+    .account-entry-card p { max-width: 450px; margin: 0 0 20px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .account-entry-card a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: auto; padding: 11px 17px; border-radius: 9px; background: var(--blue); color: #fff; font-size: 14px; font-weight: 800; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; }
+    .account-entry-card a:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(24,43,86,.18); }
+    .account-entry-card.create { border-top: 4px solid var(--gold); }
+    .account-entry-card.sign-in { border-top: 4px solid var(--teal); }
 
     .section { max-width: 1120px; margin: 0 auto; padding: 76px 24px; }
     .section-heading { max-width: 650px; margin-bottom: 30px; }
@@ -559,6 +570,7 @@
       .service-card h3 { margin-top: 14px; }
       .service-card a { width: 100%; }
       .hero-inner { gap: 38px; }
+      .account-entry-inner { grid-template-columns: 1fr; padding: 36px 20px; }
       .section { padding: 56px 20px; }
       .stats-strip { grid-template-columns: 1fr; }
       .contact-inner, .footer-inner { align-items: flex-start; flex-direction: column; }
@@ -622,8 +634,8 @@
       <a href="about.html">About</a>
       <a href="contact.html">Contact</a>
       <a href="terms.html">Terms</a>
-      <a href="account.html">My Account</a>
-      <a class="nav-cta" href="#services">Apply Now</a>
+      <a class="nav-login" href="account.html?mode=login">Sign in</a>
+      <a class="nav-cta" href="account.html?mode=register">Sign up</a>
     </nav>
   </header>
 
@@ -632,11 +644,11 @@
       <div class="hero-inner">
         <div>
           <div class="eyebrow">Finance that moves with you</div>
-          <h1>Practical support for the plans you are ready to build.</h1>
-          <p>G-Spirit Ventures provides straightforward short-term lending, growth capital, partnership opportunities, and practical jobs and travel assistance for people and businesses with ambition.</p>
+          <h1>Build your next move with a partner who keeps it clear.</h1>
+          <p>Explore practical loans, growth capital, partnership, jobs, and travel support. Create an account to apply, save your details, and follow your application from one place.</p>
           <div class="hero-actions">
-            <a class="primary-link loan-cta" href="apply.html">Apply for a loan</a>
-            <a class="primary-link capital-cta" href="capital.html">Explore capital</a>
+            <a class="primary-link loan-cta" href="account.html?mode=register&amp;return=apply.html">Apply for a loan</a>
+            <a class="primary-link capital-cta" href="account.html?mode=register&amp;return=capital.html">Request capital</a>
             <a class="secondary-link" href="jobs.html">View jobs</a>
             <a class="secondary-link" href="travels.html">Travel plans</a>
           </div>
@@ -651,12 +663,27 @@
       </div>
     </section>
 
+    <section class="account-entry" aria-label="Customer account access">
+      <div class="account-entry-inner">
+        <article class="account-entry-card sign-in">
+          <h2>Welcome back</h2>
+          <p>Sign in to review your saved details, check application updates, or continue an application you started.</p>
+          <a href="account.html?mode=login">Sign in to your account</a>
+        </article>
+        <article class="account-entry-card create">
+          <h2>New to G-Spirit?</h2>
+          <p>Create your account once. Your contact details will be ready when you apply for a loan, capital, or partnership.</p>
+          <a href="account.html?mode=register">Create an account</a>
+        </article>
+      </div>
+    </section>
+
     <section id="services" class="section" aria-labelledby="services-title">
       <div class="section-heading"><div class="eyebrow">What we do</div><h2 id="services-title">Clear options for different kinds of progress.</h2><p>Choose the path that fits your current goal. Every application is reviewed with care and subject to the relevant terms and checks.</p></div>
       <div class="service-grid reveal-stagger">
-        <article class="service-card loan-card"><div class="service-icon">💰</div><h3>Loan Solutions</h3><p>Flexible short-term finance for personal needs, education, business expenses, and practical next steps.</p><a href="apply.html">Start a loan →</a></article>
-        <article class="service-card capital-card"><div class="service-icon">📈</div><h3>Growth Capital</h3><p>For promising businesses and ideas seeking capital to launch, expand, or reach their next stage.</p><a href="capital.html">Request capital →</a></article>
-        <article class="service-card partner-card"><div class="service-icon">🤝</div><h3>Partnership</h3><p>Join a growing financial ecosystem through a structured contribution and agreed partnership terms.</p><a href="partner.html">Become a partner →</a></article>
+        <article class="service-card loan-card"><div class="service-icon">💰</div><h3>Loan Solutions</h3><p>Flexible short-term finance for personal needs, education, business expenses, and practical next steps.</p><a href="account.html?mode=register&amp;return=apply.html">Start a loan →</a></article>
+        <article class="service-card capital-card"><div class="service-icon">📈</div><h3>Growth Capital</h3><p>For promising businesses and ideas seeking capital to launch, expand, or reach their next stage.</p><a href="account.html?mode=register&amp;return=capital.html">Request capital →</a></article>
+        <article class="service-card partner-card"><div class="service-icon">🤝</div><h3>Partnership</h3><p>Join a growing financial ecosystem through a structured contribution and agreed partnership terms.</p><a href="account.html?mode=register&amp;return=partner.html">Become a partner →</a></article>
         <article class="service-card jobs-card"><div class="service-icon">💼</div><h3>Jobs</h3><p>Explore available roles, opportunities, and pathways for meaningful career growth.</p><a href="jobs.html">Explore jobs →</a></article>
         <article class="service-card travel-card"><div class="service-icon">✈️</div><h3>Travel</h3><p>Plan safe, practical travel support and logistics for work, family, or personal movement.</p><a href="travels.html">Plan travel →</a></article>
       </div>
@@ -692,6 +719,11 @@
 
       function goToTarget(targetUrl) {
         if (!targetUrl || targetUrl.startsWith('mailto:') || targetUrl.startsWith('tel:')) {
+          return false;
+        }
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          window.location.href = targetUrl;
           return false;
         }
 
