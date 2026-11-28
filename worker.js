@@ -623,7 +623,7 @@ export default {
         const applicantEmail = String((account && account.email) || email).trim().toLowerCase();
         if (!applicantEmail) return json({ error: 'Applicant not found.' }, 404);
         const applicationQueries = await Promise.all([
-          env.DB.prepare(`SELECT 'Loan' AS type, 'loan_applications' AS table_name, id, created_at, status, amount AS value, name, phone, email FROM loan_applications WHERE lower(email) = ?`).bind(applicantEmail).all(),
+          env.DB.prepare(`SELECT 'Loan' AS type, 'loan_applications' AS table_name, id, created_at, status, amount AS value, approved_amount, term, name, phone, email FROM loan_applications WHERE lower(email) = ?`).bind(applicantEmail).all(),
           env.DB.prepare(`SELECT 'Capital' AS type, 'capital_applications' AS table_name, id, created_at, status, capital_requested AS value, name, phone, email FROM capital_applications WHERE lower(email) = ?`).bind(applicantEmail).all(),
           env.DB.prepare(`SELECT 'Partnership' AS type, 'partnership_applications' AS table_name, id, created_at, status, total_contribution AS value, name, phone, email FROM partnership_applications WHERE lower(email) = ?`).bind(applicantEmail).all(),
           env.DB.prepare(`SELECT 'Job' AS type, 'job_applications' AS table_name, id, created_at, status, salary_expectation AS value, full_name AS name, phone, email FROM job_applications WHERE lower(email) = ?`).bind(applicantEmail).all(),

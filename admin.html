@@ -1128,6 +1128,13 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
   .account-application { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid #e7ebf1; }
   .account-application:first-child { border-top: 0; }
   .account-application small { color: #667085; }
+  .account-loan-summary { grid-column: 1 / -1; padding: 12px; border: 1px solid #d9e4f1; border-radius: 10px; background: #f6f9fd; }
+  .account-loan-summary-title { display: block; margin-bottom: 9px; color: #10213f; font-size: 13px; }
+  .account-loan-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+  .account-loan-summary-item { padding: 9px 10px; border-radius: 8px; background: #fff; }
+  .account-loan-summary-item small { display: block; font-size: 10px; }
+  .account-loan-summary-item strong { display: block; margin-top: 3px; color: #182235; font-size: 13px; }
+  .account-loan-summary-note { display: block; margin-top: 8px; color: #667085; font-size: 11px; }
   .account-status { display: inline-block; padding: 4px 9px; border-radius: 999px; background: #eef2f7; color: #344054; font-size: 11px; font-weight: 800; text-transform: capitalize; }
   .account-status[data-status="approved"], .account-status[data-status="disbursed"] { background: #e7f6ed; color: #176b4b; }
   .account-status[data-status="under review"] { background: #fff4d6; color: #805400; }
@@ -1334,6 +1341,43 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
     }
 
     var activeApplicant = null;
+    function formatApplicantXaf(value) {
+      var amount = Number(value);
+      return (Number.isFinite(amount) ? amount : 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' XAF';
+    }
+
+    function renderApplicantLoanSummary(application) {
+      var requested = Number(application.value || 0);
+      var items = [['Amount requested', formatApplicantXaf(requested)], ['Term', application.term || '—']];
+      var status = normalizeStatus(application.status);
+      var isApproved = status === 'approved' || status === 'disbursed';
+      var note = '';
+
+      if (isApproved) {
+        var approved = Number(application.approved_amount);
+        var hasDifferentApprovedAmount = Number.isFinite(approved) && approved > 0 && Math.abs(approved - requested) > 0.005;
+        var principal = hasDifferentApprovedAmount ? approved : requested;
+        if (hasDifferentApprovedAmount) items.push(['Amount approved', formatApplicantXaf(principal)]);
+        var monthsMatch = String(application.term || '').match(/^(\d+)/);
+        var months = monthsMatch ? Number(monthsMatch[1]) : 0;
+        var fee = principal * 0.10;
+        items.push(['Processing fee (10%)', formatApplicantXaf(fee)]);
+        items.push(['Amount to receive', formatApplicantXaf(principal - fee)]);
+        if (months > 0) {
+          var totalPayback = principal + (principal * 0.10 * months);
+          items.push(['Total amount to pay back', formatApplicantXaf(totalPayback)]);
+          items.push(['Monthly payback', formatApplicantXaf(totalPayback / months)]);
+        }
+      } else {
+        note = '<small class="account-loan-summary-note">Repayment figures appear after approval.</small>';
+      }
+
+      return '<div class="account-loan-summary"><strong class="account-loan-summary-title">Loan summary</strong><div class="account-loan-summary-grid">' +
+        items.map(function (item) {
+          return '<div class="account-loan-summary-item"><small>' + escapeTableValue(item[0]) + '</small><strong>' + escapeTableValue(item[1]) + '</strong></div>';
+        }).join('') + '</div>' + note + '</div>';
+    }
+
     async function openCustomerAccount(id) {
       openApplicant('', '', '', id);
     }
@@ -1367,7 +1411,7 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
         (data.applications || []).forEach(function (application) {
           var status = normalizeStatus(application.status) || 'new';
           var options = ['New','Under Review','Contacted','Matched','Approved','Rejected','Disbursed','Closed'].map(function (value) { return '<option' + (normalizeStatus(application.status) === normalizeStatus(value) ? ' selected' : '') + '>' + value + '</option>'; }).join('');
-          html += '<div class="account-application"><strong>' + escapeTableValue(application.type) + ' application</strong><small>#' + Number(application.id) + ' · ' + formatTableDate(application.created_at) + '</small><select class="status-select ' + statusClass(application.status) + '" aria-label="Update ' + escapeTableValue(application.type) + ' application status" onchange="updateApplicantStatus(\'' + escapeTableValue(application.table_name) + '\',' + Number(application.id) + ',this)">' + options + '</select><strong>' + (application.value === null || application.value === undefined ? '—' : Number(application.value).toLocaleString() + ' XAF') + '</strong></div>';
+          html += '<div class="account-application"><strong>' + escapeTableValue(application.type) + ' application</strong><small>#' + Number(application.id) + ' · ' + formatTableDate(application.created_at) + '</small><select class="status-select ' + statusClass(application.status) + '" aria-label="Update ' + escapeTableValue(application.type) + ' application status" onchange="updateApplicantStatus(\'' + escapeTableValue(application.table_name) + '\',' + Number(application.id) + ',this)">' + options + '</select><strong>' + (application.value === null || application.value === undefined ? '—' : Number(application.value).toLocaleString() + ' XAF') + '</strong>' + (application.table_name === 'loan_applications' ? renderApplicantLoanSummary(application) : '') + '</div>';
         });
         html += '</div>';
         body.innerHTML = html;
