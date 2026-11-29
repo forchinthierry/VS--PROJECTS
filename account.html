@@ -63,7 +63,7 @@
     .account-menu-toggle { margin: 0 0 4px; gap: 9px; }
     .account-menu-toggle-icon { font-size: 19px; line-height: 1; }
     .account-menu-backdrop { position: fixed; inset: 0; z-index: 79; background: rgba(16, 28, 57, .46); }
-    .account-side-menu { position: fixed; inset: 0 auto 0 0; z-index: 80; display: flex; flex-direction: column; gap: 14px; width: min(330px, 86vw); padding: 24px; background: #fff; box-shadow: 16px 0 48px rgba(24, 35, 67, .2); transform: translateX(-105%); transition: transform .22s ease; }
+    .account-side-menu { position: fixed; inset: 0 auto 0 0; z-index: 80; display: flex; flex-direction: column; gap: 14px; width: min(410px, 92vw); overflow-y: auto; padding: 24px; background: #fff; box-shadow: 16px 0 48px rgba(24, 35, 67, .2); transform: translateX(-105%); transition: transform .22s ease; }
     .account-side-menu.is-open { transform: translateX(0); }
     .account-side-menu-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid #e7eaf1; }
     .account-side-menu-head h2 { margin: 0; font-size: 22px; }
@@ -71,6 +71,12 @@
     .account-side-menu nav { display: grid; gap: 4px; }
     .account-side-menu nav a { padding: 11px 10px; border-radius: 8px; color: #2b3773; font-weight: 800; text-decoration: none; }
     .account-side-menu nav a:hover { background: #f3f5fa; }
+    .account-side-profile h3 { margin: 0 0 6px; color: #2b3773; font-size: 18px; }
+    .account-side-profile p { margin: 0 0 14px; color: #5e6880; font-size: 13px; }
+    .account-side-profile .grid { grid-template-columns: 1fr; gap: 10px; }
+    .account-side-profile label { gap: 4px; }
+    .account-side-profile input { min-height: 40px; }
+    .account-side-profile .message { margin: 8px 0 0; }
     .account-side-menu-actions { display: grid; gap: 10px; margin-top: auto; padding-top: 16px; border-top: 1px solid #e7eaf1; }
     .account-side-menu-actions button { width: 100%; }
     .account-menu-open { overflow: hidden; }
@@ -137,23 +143,23 @@
       <div class="account-menu-backdrop" id="accountMenuBackdrop" hidden></div>
       <aside class="account-side-menu" id="accountSideMenu" aria-label="Account menu" hidden>
         <div class="account-side-menu-head"><h2>Account menu</h2><button type="button" class="secondary account-side-menu-close" id="accountMenuClose" aria-label="Close account menu">×</button></div>
-        <nav aria-label="Account sections"><a href="#savedDetails">Saved details</a><a href="#applicationsSection">Your applications</a></nav>
+        <section class="account-side-profile" id="savedDetails">
+          <h3>Your saved details</h3>
+          <p>These details can be used to prefill the loan, capital, and partnership applications.</p>
+          <form id="profileForm">
+            <div class="grid">
+              <label>Full name<input name="name" maxlength="120" required></label>
+              <label>Email address<input name="email" type="email" readonly></label>
+              <label>Phone number<input name="phone" type="tel" maxlength="40"></label>
+              <label>Date of birth<input name="dob" type="date"></label>
+              <label>Residence / location<input name="residence" maxlength="240"></label>
+            </div>
+          </form>
+          <p class="message" id="profileMessage" role="status" aria-live="polite"></p>
+        </section>
+        <nav aria-label="Account sections"><a href="#applicationsSection">Your applications</a></nav>
         <div class="account-side-menu-actions"><button type="submit" form="profileForm">Save details</button><button type="button" class="secondary" id="logoutButton">Sign out</button></div>
       </aside>
-      <section class="card" id="savedDetails">
-        <h2>Your saved details</h2>
-        <p class="intro">These details can be used to prefill the loan, capital, and partnership applications.</p>
-        <form id="profileForm">
-          <div class="grid">
-            <label>Full name<input name="name" maxlength="120" required></label>
-            <label>Email address<input name="email" type="email" readonly></label>
-            <label>Phone number<input name="phone" type="tel" maxlength="40"></label>
-            <label>Date of birth<input name="dob" type="date"></label>
-            <label>Residence / location<input name="residence" maxlength="240"></label>
-          </div>
-        </form>
-        <p class="message" id="profileMessage" role="status" aria-live="polite"></p>
-      </section>
       <section class="card" id="applicationsSection">
         <h2>Your applications</h2>
         <p class="intro">Each submitted application appears here with its amount summary and current status. Approved loan summaries include the approved amount, processing fee, amount to receive, term, and repayment figures.</p>
