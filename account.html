@@ -60,6 +60,20 @@
     .application-tools p { margin: 0; }
     #applicationMessage { margin: 8px 0; }
     .empty { color: #667089; }
+    .account-menu-toggle { margin: 0 0 4px; gap: 9px; }
+    .account-menu-toggle-icon { font-size: 19px; line-height: 1; }
+    .account-menu-backdrop { position: fixed; inset: 0; z-index: 79; background: rgba(16, 28, 57, .46); }
+    .account-side-menu { position: fixed; inset: 0 auto 0 0; z-index: 80; display: flex; flex-direction: column; gap: 14px; width: min(330px, 86vw); padding: 24px; background: #fff; box-shadow: 16px 0 48px rgba(24, 35, 67, .2); transform: translateX(-105%); transition: transform .22s ease; }
+    .account-side-menu.is-open { transform: translateX(0); }
+    .account-side-menu-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid #e7eaf1; }
+    .account-side-menu-head h2 { margin: 0; font-size: 22px; }
+    .account-side-menu-close { min-width: 42px; padding: 8px; font-size: 21px; }
+    .account-side-menu nav { display: grid; gap: 4px; }
+    .account-side-menu nav a { padding: 11px 10px; border-radius: 8px; color: #2b3773; font-weight: 800; text-decoration: none; }
+    .account-side-menu nav a:hover { background: #f3f5fa; }
+    .account-side-menu-actions { display: grid; gap: 10px; margin-top: auto; padding-top: 16px; border-top: 1px solid #e7eaf1; }
+    .account-side-menu-actions button { width: 100%; }
+    .account-menu-open { overflow: hidden; }
     @media (max-width: 600px) {
       header { padding: 12px 16px; }
       header img { height: 40px; }
@@ -70,6 +84,7 @@
       .application-state { min-width: 0; text-align: left; }
       .application-tools { align-items: flex-start; flex-direction: column; }
     }
+    @media (prefers-reduced-motion: reduce) { .account-side-menu { transition: none; } }
     @media (prefers-reduced-motion: reduce) { body, .page-overlay { transition: none; } }
   </style>
 </head>
@@ -118,7 +133,14 @@
     </section>
 
     <section id="accountPanel" hidden>
-      <section class="card">
+      <button type="button" class="account-menu-toggle" id="accountMenuToggle" aria-controls="accountSideMenu" aria-expanded="false" aria-label="Open account menu"><span class="account-menu-toggle-icon" aria-hidden="true">☰</span><span>Account menu</span></button>
+      <div class="account-menu-backdrop" id="accountMenuBackdrop" hidden></div>
+      <aside class="account-side-menu" id="accountSideMenu" aria-label="Account menu" hidden>
+        <div class="account-side-menu-head"><h2>Account menu</h2><button type="button" class="secondary account-side-menu-close" id="accountMenuClose" aria-label="Close account menu">×</button></div>
+        <nav aria-label="Account sections"><a href="#savedDetails">Saved details</a><a href="#applicationsSection">Your applications</a></nav>
+        <div class="account-side-menu-actions"><button type="submit" form="profileForm">Save details</button><button type="button" class="secondary" id="logoutButton">Sign out</button></div>
+      </aside>
+      <section class="card" id="savedDetails">
         <h2>Your saved details</h2>
         <p class="intro">These details can be used to prefill the loan, capital, and partnership applications.</p>
         <form id="profileForm">
@@ -129,14 +151,10 @@
             <label>Date of birth<input name="dob" type="date"></label>
             <label>Residence / location<input name="residence" maxlength="240"></label>
           </div>
-          <div class="links">
-            <button type="submit">Save details</button>
-            <button type="button" class="secondary" id="logoutButton">Sign out</button>
-          </div>
         </form>
         <p class="message" id="profileMessage" role="status" aria-live="polite"></p>
       </section>
-      <section class="card">
+      <section class="card" id="applicationsSection">
         <h2>Your applications</h2>
         <p class="intro">Each submitted application appears here with its amount summary and current status. Approved loan summaries include the approved amount, processing fee, amount to receive, term, and repayment figures.</p>
         <div class="links" style="margin-bottom:16px">
@@ -166,6 +184,9 @@
       var passwordResetForm = document.getElementById('passwordResetForm');
       var authTabs = authPanel.querySelector('.auth-tabs');
       var applicationMessage = document.getElementById('applicationMessage');
+      var accountSideMenu = document.getElementById('accountSideMenu');
+      var accountMenuBackdrop = document.getElementById('accountMenuBackdrop');
+      var accountMenuToggle = document.getElementById('accountMenuToggle');
       var returnTo = new URLSearchParams(location.search).get('return') || '';
       var allowedReturn = /^(\/?)(apply|capital|partner)\.html(?:[?#].*)?$/.test(returnTo)
         ? returnTo
@@ -255,6 +276,30 @@
         return options;
       }
 
+      function openAccountMenu() {
+        accountSideMenu.hidden = false;
+        accountMenuBackdrop.hidden = false;
+        document.body.classList.add('account-menu-open');
+        accountMenuToggle.setAttribute('aria-expanded', 'true');
+        accountMenuToggle.setAttribute('aria-label', 'Close account menu');
+        requestAnimationFrame(function () {
+          accountSideMenu.classList.add('is-open');
+          document.getElementById('accountMenuClose').focus();
+        });
+      }
+
+      function closeAccountMenu(returnFocus) {
+        accountSideMenu.classList.remove('is-open');
+        accountMenuBackdrop.hidden = true;
+        document.body.classList.remove('account-menu-open');
+        accountMenuToggle.setAttribute('aria-expanded', 'false');
+        accountMenuToggle.setAttribute('aria-label', 'Open account menu');
+        window.setTimeout(function () {
+          if (!accountSideMenu.classList.contains('is-open')) accountSideMenu.hidden = true;
+        }, 230);
+        if (returnFocus && !accountPanel.hidden) accountMenuToggle.focus();
+      }
+
       function showAccount() {
         authPanel.hidden = true;
         accountPanel.hidden = false;
@@ -292,6 +337,7 @@
       }
 
       function expireSession(error) {
+        closeAccountMenu(false);
         sessionStorage.removeItem(tokenKey);
         accountPanel.hidden = true;
         authPanel.hidden = false;
@@ -533,6 +579,7 @@
       });
       document.getElementById('profileForm').addEventListener('submit', async function (event) {
         event.preventDefault();
+        closeAccountMenu(false);
         var form = event.currentTarget;
         var profile = Object.fromEntries(new FormData(form).entries());
         var message = document.getElementById('profileMessage');
@@ -565,6 +612,7 @@
         }
       });
       document.getElementById('logoutButton').addEventListener('click', function () {
+        closeAccountMenu(false);
         sessionStorage.removeItem(tokenKey);
         accountPanel.hidden = true;
         authPanel.hidden = false;
@@ -573,6 +621,18 @@
           window.clearInterval(statusRefreshInterval);
           statusRefreshInterval = null;
         }
+      });
+      accountMenuToggle.addEventListener('click', function () {
+        if (accountSideMenu.hidden || !accountSideMenu.classList.contains('is-open')) openAccountMenu();
+        else closeAccountMenu(true);
+      });
+      document.getElementById('accountMenuClose').addEventListener('click', function () { closeAccountMenu(true); });
+      accountMenuBackdrop.addEventListener('click', function () { closeAccountMenu(true); });
+      accountSideMenu.querySelectorAll('nav a').forEach(function (link) {
+        link.addEventListener('click', function () { closeAccountMenu(false); });
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !accountSideMenu.hidden) closeAccountMenu(true);
       });
 
       if (mode === 'register') {
