@@ -1012,6 +1012,7 @@
       <div class="form-grid">
         <div class="application-panel application-panel-full">
           <h2>Loan Application</h2>
+          <p class="step-tip" id="accountAccessNotice" hidden>Complete this form directly. To submit and track your application, <a href="account.html?return=apply.html">sign in or create an account</a>.</p>
 
           <div class="form-progress" aria-label="Application progress">
             <div class="progress-step active" data-step="1"><span>1</span><small>Personal</small></div>
@@ -1312,9 +1313,12 @@
         console.error(error);
         if (error.message === 'Please sign in again.') {
           sessionStorage.removeItem('gspirit_account_token');
-          location.replace('account.html?return=' + encodeURIComponent(location.pathname + location.search));
+          accountToken = null;
+          document.getElementById('accountAccessNotice').hidden = false;
         }
       });
+    } else {
+      document.getElementById('accountAccessNotice').hidden = false;
     }
 
     function fields() {

@@ -239,6 +239,7 @@
       color: #4a2e00;
       font-weight: 700;
       font-size: 14px;
+      text-decoration: none;
       cursor: pointer;
       box-shadow: 0 12px 25px rgba(201, 138, 31, 0.28);
       animation: floatPulse 2.2s ease-in-out infinite;
@@ -275,6 +276,7 @@
       color: #fff;
       font-weight: 700;
       font-size: 14px;
+      text-decoration: none;
       cursor: pointer;
       box-shadow: 0 12px 26px rgba(110, 52, 131, .30);
       transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
@@ -627,6 +629,7 @@
         <li><strong>Other valuable assets</strong> — high-value electronics, appliances, or inventory</li>
       </ul>
       <p>Collateral must be worth at least 1.5 times the loan amount. A physical inspection is carried out before any loan is approved.</p>
+      <p>Unless the applicant qualifies for a collateral waiver, approved collateral will be collected when the loan is disbursed and held until the loan is repaid in full. Collateral will be returned only after full repayment.</p>
       </div>
 
       <div class="reveal">      <h2>5. Late Payments and Default</h2>
@@ -756,7 +759,7 @@
       
       </div>
 
-      <p class="updated">Last updated: October 2026</p>
+      <p class="updated">Last updated: November 2026</p>
 
     </div>
   </div>
@@ -812,15 +815,15 @@
     })();
   </script>
 
-  <button class="floating-apply-btn" type="button" onclick="navigateWithTransition('apply.html')">
+  <a class="floating-apply-btn" href="account.html?mode=register&amp;return=apply.html" aria-label="Apply for a loan">
     <span class="icon">💰</span>
     <span>Apply for Loan</span>
-  </button>
+  </a>
 
-  <button class="capital-accent" type="button" onclick="navigateWithTransition('capital.html')" aria-label="Request for Capital">
+  <a class="capital-accent" href="account.html?mode=register&amp;return=capital.html" aria-label="Request for Capital">
     <span class="icon">🚀</span>
     <span>Request for Capital</span>
-  </button>
+  </a>
 
   <footer>
     <div class="footer-links">

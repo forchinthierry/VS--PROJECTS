@@ -98,6 +98,7 @@ form{max-width:760px;margin:0 auto}label{display:block;margin-top:16px;font-weig
 <div class="step-dot" id="dot3"><span></span>Investment</div>
 <div class="step-dot" id="dot4"><span></span>Review</div>
 </div>
+<div class="notice" id="accountAccessNotice" hidden>Complete this form directly. To submit and track your request, <a href="account.html?return=capital.html">sign in or create an account</a>.</div>
 
 <form id="capitalForm" autocomplete="on">
 <section class="step active" data-step="1"><h2>Tell us about you</h2><p class="step-intro">Who is behind the opportunity?</p>
@@ -173,7 +174,7 @@ let step=1, saved=false, savedData=null;
 const form=document.getElementById('capitalForm');
 const editPayload=(()=>{try{return new URLSearchParams(location.search).get('source')==='admin'?JSON.parse(sessionStorage.getItem('clientApplicationEdit')||'null'):null}catch(e){return null}})();
 const adminToken=sessionStorage.getItem('gspirit_admin_token');
-const accountToken=sessionStorage.getItem('gspirit_account_token');
+let accountToken=sessionStorage.getItem('gspirit_account_token');
 if(editPayload&&editPayload.type==='capital'&&editPayload.row){
  const r=editPayload.row;
  const values={name:r.name,phone:r.phone,email:r.email,location:r.location,businessName:r.business_name,businessStage:r.business_stage,sector:r.sector,yearsOperating:r.years_operating,businessDescription:r.business_description,problemSolved:r.problem_solved,targetCustomers:r.target_customers,businessModel:r.business_model,website:r.website,capitalRequested:r.capital_requested,equityOffered:r.equity_offered,monthlyRevenue:r.monthly_revenue,monthlyExpenses:r.monthly_expenses,capitalUse:r.capital_use,assets:r.assets,team:r.team,competition:r.competition,traction:r.traction,registrationStatus:r.registration_status,investmentReason:r.investment_reason,additionalInfo:r.additional_info};
@@ -183,12 +184,12 @@ if(editPayload&&editPayload.type==='capital'&&editPayload.row){
  document.querySelector('.output-buttons').innerHTML='<button type="button" class="btn pdf" onclick="saveApplication().catch(error=>alert(error.message))">Save Application Changes</button><button type="button" class="btn" onclick="window.close()">Close Editor</button>';
  const consent=form.elements.termsAccepted;if(consent){const container=consent.closest('div[style]');if(container)container.hidden=true;}
 }else if(!accountToken){
- location.replace('account.html?return='+encodeURIComponent(location.pathname+location.search));
+ document.getElementById('accountAccessNotice').hidden=false;
 }else{
  fetch(API_BASE+'/api/account/profile',{headers:{'Authorization':'Bearer '+accountToken}})
   .then(res=>{if(res.status===401)throw new Error('Please sign in again.');if(!res.ok)throw new Error('Could not load your saved details.');return res.json()})
   .then(profile=>{form.elements.name.value=profile.name||'';form.elements.phone.value=profile.phone||'';form.elements.email.value=profile.email||'';form.elements.location.value=profile.residence||''})
-  .catch(error=>{console.error(error);if(error.message==='Please sign in again.'){sessionStorage.removeItem('gspirit_account_token');location.replace('account.html?return='+encodeURIComponent(location.pathname+location.search))}});
+  .catch(error=>{console.error(error);if(error.message==='Please sign in again.'){sessionStorage.removeItem('gspirit_account_token');accountToken=null;document.getElementById('accountAccessNotice').hidden=false}});
 }
 function fields(){return Object.fromEntries(new FormData(form).entries())}
 function validateStep(){
@@ -232,6 +233,7 @@ async function saveApplication(){
  if(!validateAll())return false;
  const d=fields();
  if(editPayload&&editPayload.type==='capital')return saveAdminCapitalEdit(d);
+ if(!accountToken)throw new Error('Sign in or create an account to submit and track your capital request.');
  const res=await fetch(API_BASE+'/api/capital',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+accountToken},body:JSON.stringify(d)});
  if(!res.ok){const error=await res.json();throw new Error(error.error||'Unable to submit application');}
  const result=await res.json(); if(!result.success)throw new Error('Application was not saved');
