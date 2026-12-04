@@ -1,0 +1,13 @@
+*.js
+*.sql
+*.txt
+*.md
+admin-backup.html
+package*.json
+wrangler.jsonc
+node_modules/
+.git/
+.wrangler/
+.assetsignore
+.gitignore
+.DS_Store

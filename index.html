@@ -468,6 +468,10 @@
     .desktop-nav a:hover { color: #ffd98d; }
     .desktop-nav .nav-login { font-weight: 800; }
     .nav-cta { padding: 10px 15px; border-radius: 8px; background: var(--gold); color: #fff !important; font-weight: 800; }
+    .mobile-nav-toggle { display: none; }
+    .header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 16px; flex: 0 0 auto; white-space: nowrap; }
+    .site-brand { min-width: 0; flex: 1 1 auto; }
+    .nav-cta { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 
     .company-main { position: relative; z-index: 2; }
     .company-hero { background: var(--navy); color: #fff; padding: 76px max(24px, 8vw) 88px; position: relative; overflow: hidden; }
@@ -561,8 +565,45 @@
     .footer-inner a { color: #fff; text-decoration: none; margin-left: 18px; }
 
     @media (max-width: 760px) {
-      .desktop-nav { gap: 11px; }
-      .desktop-nav a:not(.nav-cta) { display: none; }
+      header { gap: 8px; padding: 10px 16px; }
+      .header-actions { gap: 8px; }
+      .site-brand { gap: 8px; }
+      .site-brand img { max-height: 40px; }
+      .site-brand strong { font-size: 12px; letter-spacing: .04em; white-space: nowrap; }
+      .site-brand small { font-size: 10px; }
+      .desktop-nav {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 8px 16px;
+        background: #fff;
+        border-bottom: 1px solid #d6e4ee;
+        box-shadow: 0 8px 16px rgba(15, 48, 75, .12);
+      }
+      .desktop-nav.is-open { display: flex; }
+      .desktop-nav a:not(.nav-cta) { display: block; padding: 12px 8px; color: #173b59; }
+      .nav-cta { padding: 9px 12px; white-space: nowrap; }
+      .mobile-nav-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 1px solid #cadce8;
+        border-radius: 8px;
+        background: #e5eff6;
+        color: #173b59;
+        font-size: 22px;
+        cursor: pointer;
+        flex: 0 0 44px;
+      }
+      .mobile-nav-toggle:focus-visible { outline: 3px solid #167d78; outline-offset: 2px; }
       .company-hero { padding: 56px 20px 64px; }
       .hero-inner, .process-grid { grid-template-columns: 1fr; }
       .service-grid { grid-template-columns: 1fr; }
@@ -578,6 +619,14 @@
     }
 
     @media (max-width: 480px) {
+      header { gap: 6px; }
+      .site-brand { gap: 6px; }
+      .site-brand img { max-height: 32px; }
+      .site-brand span { min-width: 0; }
+      .site-brand strong { font-size: 10px; letter-spacing: 0; }
+      .header-actions { gap: 6px; }
+      .nav-cta { padding: 6px 8px; font-size: 12px; }
+
       .hero-actions {
         flex-direction: column;
       }
@@ -593,6 +642,12 @@
       .service-card .service-icon {
         font-size: 24px;
       }
+    }
+
+    @media (max-width: 360px) {
+      header { padding-right: 12px; padding-left: 12px; }
+      .site-brand small { display: none; }
+      .site-brand strong { font-size: 10px; letter-spacing: 0; }
     }
   </style>
 <style>
@@ -630,13 +685,16 @@
       <img src="logo.png" alt="G-Spirit logo">
       <span><strong>G-SPIRIT VENTURES</strong><small>Powering Dreams</small></span>
     </a>
-    <nav class="desktop-nav" aria-label="Primary navigation">
-      <a href="about.html">About</a>
-      <a href="contact.html">Contact</a>
-      <a href="terms.html">Terms</a>
-      <a class="nav-login" href="account.html?mode=login">Sign in</a>
+    <div class="header-actions">
+      <nav class="desktop-nav" id="primary-navigation" aria-label="Primary navigation">
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+        <a href="terms.html">Terms</a>
+        <a class="nav-login" href="account.html?mode=login">Sign in</a>
+      </nav>
       <a class="nav-cta" href="account.html?mode=register">Sign up</a>
-    </nav>
+      <button class="mobile-nav-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" aria-label="Open menu">☰</button>
+    </div>
   </header>
 
   <main class="company-main">
@@ -708,6 +766,44 @@
   </main>
 
   <footer class="company-footer"><div class="footer-inner"><span>© 2026 G-Spirit Ventures. All rights reserved.</span><span><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a></span></div></footer>
+
+  <script>
+    (function () {
+      var menuToggle = document.querySelector('.mobile-nav-toggle');
+      var navigation = document.getElementById('primary-navigation');
+      if (!menuToggle || !navigation) return;
+
+      function setMenuOpen(isOpen) {
+        navigation.classList.toggle('is-open', isOpen);
+        menuToggle.setAttribute('aria-expanded', String(isOpen));
+        menuToggle.setAttribute('aria-label', isOpen ? 'Close menu' : 'Open menu');
+        menuToggle.textContent = isOpen ? '×' : '☰';
+      }
+
+      menuToggle.addEventListener('click', function () {
+        setMenuOpen(menuToggle.getAttribute('aria-expanded') !== 'true');
+      });
+
+      navigation.addEventListener('click', function (event) {
+        if (event.target.closest('a')) setMenuOpen(false);
+      });
+
+      document.addEventListener('click', function (event) {
+        if (!navigation.contains(event.target) && !menuToggle.contains(event.target)) setMenuOpen(false);
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+          setMenuOpen(false);
+          menuToggle.focus();
+        }
+      });
+
+      window.addEventListener('resize', function () {
+        if (window.innerWidth > 760) setMenuOpen(false);
+      });
+    })();
+  </script>
 
   <script>
     (function () {

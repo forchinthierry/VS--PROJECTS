@@ -1,6 +1,22 @@
+const accountRedirects = {
+  '/apply': 'apply.html',
+  '/capital': 'capital.html',
+  '/partner': 'partner.html',
+};
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      const returnTarget = accountRedirects[url.pathname.replace(/\/+$/, '')];
+      if (returnTarget) {
+        const accountUrl = new URL('/account.html', url);
+        accountUrl.searchParams.set('mode', 'register');
+        accountUrl.searchParams.set('return', returnTarget);
+        return Response.redirect(accountUrl.toString(), 302);
+      }
+    }
 
     const corsHeaders = {
       'Access-Control-Allow-Origin': '*',
@@ -161,11 +177,11 @@ export default {
       return Number(result.meta.changes) > 0;
     }
 
-    async function finishApplicationSlot(userId, type, applicationId) {
+    async function finishApplicationSlot(userId, type, applicationId, profileUpdates) {
       const table = applicationTableByType[type];
       if (!table) throw new Error('Unknown application type.');
       try {
-        const results = await env.DB.batch([
+        const statements = [
           env.DB.prepare(`
           INSERT INTO customer_application_refs (user_id, application_type, application_id, created_at)
           VALUES (?, ?, ?, ?)
@@ -174,7 +190,20 @@ export default {
           UPDATE customer_application_slots SET application_id = ?
           WHERE user_id = ? AND application_type = ? AND application_id IS NULL
           `).bind(applicationId, userId, type),
-        ]);
+        ];
+        if (profileUpdates) {
+          statements.push(env.DB.prepare(`
+            UPDATE customer_accounts
+            SET dob = CASE WHEN ? <> '' THEN ? ELSE dob END,
+                residence = CASE WHEN ? <> '' THEN ? ELSE residence END
+            WHERE id = ?
+          `).bind(
+            profileUpdates.dob, profileUpdates.dob,
+            profileUpdates.residence, profileUpdates.residence,
+            userId
+          ));
+        }
+        const results = await env.DB.batch(statements);
         if (!Number(results[1].meta.changes)) throw new Error('Application slot could not be finalized.');
       } catch (error) {
         await env.DB.batch([
@@ -977,10 +1006,17 @@ export default {
         const claims = await getAccountClaims(request);
         if (!claims) return json({ error: 'Sign in before submitting a loan application.' }, 401);
         const userId = Number(claims.sub);
+        const data = await request.json();
+        const profileUpdates = {
+          dob: String(data.dob || '').trim(),
+          residence: String(data.residence || '').trim(),
+        };
+        if (profileUpdates.dob.length > 20 || profileUpdates.residence.length > 240) {
+          return json({ error: 'Date of birth or residence is too long.' }, 400);
+        }
         if (!(await reserveApplicationSlot(userId, 'loan'))) {
           return json({ error: 'You already have an active loan application. You can apply again after it is rejected or disbursed.' }, 409);
         }
-        const data = await request.json();
 
         const result = await env.DB.prepare(`
           INSERT INTO loan_applications (
@@ -1030,7 +1066,7 @@ export default {
           data.collateral || ''
         ).run();
 
-        await finishApplicationSlot(userId, 'loan', result.meta.last_row_id);
+        await finishApplicationSlot(userId, 'loan', result.meta.last_row_id, profileUpdates);
 
         return json({
           success: true,
@@ -1051,10 +1087,17 @@ export default {
         const claims = await getAccountClaims(request);
         if (!claims) return json({ error: 'Sign in before submitting a partnership application.' }, 401);
         const userId = Number(claims.sub);
+        const data = await request.json();
+        const profileUpdates = {
+          dob: String(data.dob || '').trim(),
+          residence: String(data.residence || '').trim(),
+        };
+        if (profileUpdates.dob.length > 20 || profileUpdates.residence.length > 240) {
+          return json({ error: 'Date of birth or residence is too long.' }, 400);
+        }
         if (!(await reserveApplicationSlot(userId, 'partnership'))) {
           return json({ error: 'You already have an active partnership application. You can apply again after it is rejected or disbursed.' }, 409);
         }
-        const data = await request.json();
 
         const result = await env.DB.prepare(`
           INSERT INTO partnership_applications (
@@ -1095,7 +1138,7 @@ export default {
           data.nextOfKin || ''
         ).run();
 
-        await finishApplicationSlot(userId, 'partnership', result.meta.last_row_id);
+        await finishApplicationSlot(userId, 'partnership', result.meta.last_row_id, profileUpdates);
 
         return json({
           success: true,

@@ -1,0 +1,6 @@
+/apply /account.html?mode=register&return=apply.html 302
+/apply/ /account.html?mode=register&return=apply.html 302
+/capital /account.html?mode=register&return=capital.html 302
+/capital/ /account.html?mode=register&return=capital.html 302
+/partner /account.html?mode=register&return=partner.html 302
+/partner/ /account.html?mode=register&return=partner.html 302
