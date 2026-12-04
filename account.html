@@ -231,6 +231,7 @@
     (function () {
       var API_BASE = 'https://gspiritloans-api.forchinthierry.workers.dev';
       var tokenKey = 'gspirit_account_token';
+      var authShell = document.querySelector('.auth-shell');
       var authPanel = document.getElementById('authPanel');
       var accountPanel = document.getElementById('accountPanel');
       var authMessage = document.getElementById('authMessage');
@@ -366,7 +367,7 @@
       }
 
       function showAccount() {
-        authPanel.hidden = true;
+        authShell.hidden = true;
         accountPanel.hidden = false;
         loadAccount();
       }
@@ -405,6 +406,7 @@
         closeAccountMenu(false);
         sessionStorage.removeItem(tokenKey);
         accountPanel.hidden = true;
+        authShell.hidden = false;
         authPanel.hidden = false;
         showSignIn(error.message, false);
         if (statusRefreshInterval) {
@@ -686,6 +688,7 @@
         closeAccountMenu(false);
         sessionStorage.removeItem(tokenKey);
         accountPanel.hidden = true;
+        authShell.hidden = false;
         authPanel.hidden = false;
         setMessage(authMessage, 'You have signed out.', true);
         if (statusRefreshInterval) {
