@@ -1799,6 +1799,10 @@ body[data-section-theme="travel"] th { background: linear-gradient(135deg, #0c45
 
     function getRowAmount(row) {
       if (!row) return 0;
+      if (normalizeStatus(row.status) === 'disbursed') {
+        var approvedAmount = Number(row.approved_amount);
+        if (Number.isFinite(approvedAmount) && approvedAmount > 0) return approvedAmount;
+      }
       var candidates = [row.amount, row.total_contribution, row.capital_requested, row.capitalAmount, row.contribution, row.loan_amount];
       for (var i = 0; i < candidates.length; i++) {
         var value = candidates[i];

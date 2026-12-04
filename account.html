@@ -15,16 +15,41 @@
     body.is-exiting { transform: translateY(-6px); }
     .page-overlay { position: fixed; inset: 0; z-index: 999; background: #f3f5fa; opacity: 0; pointer-events: none; transition: opacity .28s ease; }
     .page-overlay.is-visible { opacity: 1; }
-    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px max(20px, calc((100% - 1040px) / 2)); background: #2b3773; color: #fff; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px max(20px, calc((100% - 1120px) / 2)); background: linear-gradient(115deg, #182b56, #2b3773); color: #fff; box-shadow: 0 8px 26px rgba(24, 43, 86, .17); }
     header a { color: #fff; font-weight: 800; text-decoration: none; }
+    .account-brand { display: inline-flex; align-items: center; gap: 13px; min-width: 0; }
     header img { display: block; width: auto; height: 48px; }
-    main { width: min(94%, 920px); margin: 34px auto; }
+    .account-brand-copy strong, .account-brand-copy small { display: block; }
+    .account-brand-copy strong { font-size: 14px; letter-spacing: .1em; }
+    .account-brand-copy small { margin-top: 3px; color: #c6d4ec; font-size: 11px; letter-spacing: .04em; }
+    .back-link { padding: 9px 13px; border: 1px solid rgba(255,255,255,.28); border-radius: 9px; font-size: 13px; transition: background .18s ease, transform .18s ease; }
+    .back-link:hover { background: rgba(255,255,255,.1); transform: translateY(-1px); }
+    main { width: min(94%, 1120px); margin: 42px auto; }
+    .auth-shell { display: grid; grid-template-columns: .92fr 1.08fr; overflow: hidden; border: 1px solid #e0e6f0; border-radius: 22px; background: #fff; box-shadow: 0 22px 60px rgba(34, 46, 89, .12); }
+    .auth-brand-panel { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 600px; overflow: hidden; padding: clamp(30px, 5vw, 58px); background: radial-gradient(circle at 12% 10%, rgba(61, 194, 181, .23), transparent 32%), linear-gradient(150deg, #182b56, #283b78 62%, #176f78); color: #fff; }
+    .auth-brand-panel::after { position: absolute; right: -120px; bottom: -190px; width: 390px; height: 390px; border: 1px solid rgba(242, 190, 101, .5); border-radius: 50%; box-shadow: 0 0 0 28px rgba(242, 190, 101, .08), 0 0 0 58px rgba(242, 190, 101, .05); content: ""; }
+    .portal-label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; width: fit-content; padding: 7px 11px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; background: rgba(255,255,255,.08); color: #d7e8f0; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .portal-label::before { width: 7px; height: 7px; border-radius: 50%; background: #f2be65; content: ""; }
+    .auth-brand-panel h1 { position: relative; z-index: 1; max-width: 440px; margin: 22px 0 14px; color: #fff; font-size: clamp(34px, 4.2vw, 52px); line-height: 1.04; }
+    .auth-brand-panel > p { position: relative; z-index: 1; max-width: 410px; margin: 0; color: #d9e1f0; font-size: 15px; line-height: 1.75; }
+    .portal-benefits { position: relative; z-index: 1; display: grid; gap: 13px; margin: 30px 0 0; padding: 0; list-style: none; }
+    .portal-benefits li { display: flex; align-items: center; gap: 11px; color: #f3f5fb; font-size: 13px; font-weight: 700; }
+    .portal-benefits li::before { display: grid; flex: 0 0 24px; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: rgba(43, 197, 170, .2); color: #75e1c9; content: "✓"; font-size: 13px; }
+    .auth-content { padding: clamp(26px, 4vw, 48px); }
+    .auth-content-kicker { margin: 0 0 6px; color: #167d78; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .auth-content > h2 { margin: 0 0 7px; color: #2b3773; font-family: Nunito, Arial, sans-serif; font-size: 26px; font-weight: 800; }
+    .auth-content-intro { margin: 0 0 22px; color: #68748b; font-size: 14px; line-height: 1.6; }
     h1, h2 { font-family: "DM Serif Display", Georgia, serif; }
     h1 { margin: 0 0 8px; color: #2b3773; font-size: clamp(30px, 5vw, 42px); }
     h2 { margin: 0 0 14px; color: #2b3773; font-size: 25px; }
     .intro { margin: 0 0 24px; color: #5e6880; }
     .card { margin: 18px 0; padding: 24px; border: 1px solid #e2e6ef; border-radius: 16px; background: #fff; box-shadow: 0 10px 28px rgba(34, 46, 89, .07); }
+    #authPanel { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
     .auth-tabs, .links { display: flex; flex-wrap: wrap; gap: 10px; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 22px; padding: 5px; border: 1px solid #e5e9f1; border-radius: 12px; background: #f4f6fa; }
+    .auth-tabs button { min-height: 42px; border: 1px solid transparent; background: transparent; color: #68748b; transition: color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease; }
+    .auth-tabs button[aria-selected="true"] { background: #fff; color: #2b3773; box-shadow: 0 2px 8px rgba(24, 43, 86, .1); }
+    .auth-tabs button:hover { transform: translateY(-1px); }
     button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 10px 16px; border: 0; border-radius: 9px; background: #2b3773; color: #fff; font: inherit; font-weight: 800; text-decoration: none; cursor: pointer; }
     button.secondary, .button.secondary { border: 1px solid #d5daea; background: #fff; color: #2b3773; }
     button:disabled { opacity: .6; cursor: wait; }
@@ -60,6 +85,9 @@
     .application-tools p { margin: 0; }
     #applicationMessage { margin: 8px 0; }
     .empty { color: #667089; }
+    .auth-submit { width: 100%; min-height: 48px; margin-top: 5px; background: linear-gradient(120deg, #2b3773, #176f78); box-shadow: 0 8px 18px rgba(43,55,115,.18); transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease; }
+    .auth-submit:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 22px rgba(43,55,115,.24); }
+    .auth-help { margin: 15px 0 0; color: #778198; font-size: 12px; line-height: 1.6; text-align: center; }
     .account-menu-toggle { margin: 0 0 4px; gap: 9px; }
     .account-menu-toggle-icon { font-size: 19px; line-height: 1; }
     .account-menu-backdrop { position: fixed; inset: 0; z-index: 79; background: rgba(16, 28, 57, .46); }
@@ -83,7 +111,15 @@
     @media (max-width: 600px) {
       header { padding: 12px 16px; }
       header img { height: 40px; }
-      main { margin: 24px auto; }
+      main { margin: 20px auto; }
+      .auth-shell { grid-template-columns: 1fr; border-radius: 16px; }
+      .auth-brand-panel { min-height: 0; padding: 25px 22px; }
+      .auth-brand-panel h1 { margin: 14px 0 8px; font-size: 32px; }
+      .auth-brand-panel > p { font-size: 13px; }
+      .portal-benefits { grid-template-columns: 1fr; gap: 8px; margin-top: 18px; }
+      .portal-benefits li { font-size: 12px; }
+      .portal-benefits li::before { flex-basis: 21px; width: 21px; height: 21px; }
+      .auth-content { padding: 23px 19px; }
       .card { padding: 18px; }
       .grid { grid-template-columns: 1fr; }
       .application { align-items: flex-start; flex-direction: column; }
@@ -97,45 +133,59 @@
 <body class="is-entering">
   <div class="page-overlay" aria-hidden="true"></div>
   <header>
-    <a href="index.html" aria-label="G-Spirit Ventures home"><img src="logo.png" alt="G-Spirit Ventures"></a>
-    <a href="index.html">Back to website</a>
+    <a class="account-brand" href="index.html" aria-label="G-Spirit Ventures home">
+      <img src="logo.png" alt="">
+      <span class="account-brand-copy"><strong>G-SPIRIT VENTURES</strong><small>Powering Dreams</small></span>
+    </a>
+    <a class="back-link" href="index.html">Back to website</a>
   </header>
   <main>
-    <h1>My account</h1>
-    <p class="intro">Create an account to save your details, autofill applications, and track their status.</p>
-
-    <section class="card" id="authPanel">
-      <div class="auth-tabs" aria-label="Account options">
-        <button type="button" id="showLogin">Sign in</button>
-        <button type="button" class="secondary" id="showRegister">Create account</button>
+    <section class="auth-shell" aria-label="G-Spirit customer account">
+      <aside class="auth-brand-panel">
+        <span class="portal-label">Customer account</span>
+        <h1>Your plans. Your progress. One place.</h1>
+        <p>Welcome to the G‑Spirit Ventures customer portal. Sign in or create an account to apply, keep your details ready, and follow updates on your applications.</p>
+        <ul class="portal-benefits">
+          <li>Apply for loans, growth capital, or partnership</li>
+          <li>Save your contact details for future forms</li>
+          <li>Check application status from your account</li>
+        </ul>
+      </aside>
+      <div class="auth-content">
+        <p class="auth-content-kicker">G‑Spirit Ventures account access</p>
+        <h2 id="authHeading">Welcome back</h2>
+        <p class="auth-content-intro" id="authIntro">Sign in to continue to your customer account.</p>
+        <section id="authPanel">
+          <div class="auth-tabs" role="tablist" aria-label="Account access options">
+            <button type="button" id="showLogin" role="tab" aria-controls="loginForm" aria-selected="true">Sign in</button>
+            <button type="button" id="showRegister" role="tab" aria-controls="registerForm" aria-selected="false">Create account</button>
+          </div>
+          <form id="loginForm" role="tabpanel" aria-labelledby="showLogin" autocomplete="on">
+            <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+            <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+            <button class="auth-submit" type="submit">Sign in</button>
+            <a class="auth-inline-link" href="#" id="forgotPasswordLink">Forgot password?</a>
+          </form>
+          <form id="registerForm" role="tabpanel" aria-labelledby="showRegister" autocomplete="on" hidden>
+            <label>Full name<input name="name" autocomplete="name" maxlength="120" required></label>
+            <label>Phone number <span>(optional)</span><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+            <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label>Password <span>(10 to 128 characters)</span><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
+            <button class="auth-submit" type="submit">Create account</button>
+          </form>
+          <form id="passwordResetForm" autocomplete="off" hidden>
+            <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <p class="reset-hint" id="passwordResetHint" hidden></p>
+            <label>New password <span>(10 to 128 characters)</span><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
+            <label>Confirm new password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
+            <button class="auth-submit" type="submit">Save new password</button>
+            <button type="button" class="secondary" id="backToSignIn">Back to sign in</button>
+          </form>
+          <p class="message" id="passwordResetMessage" role="status" aria-live="polite" hidden></p>
+          <p class="message" id="authMessage" role="status" aria-live="polite"></p>
+          <p class="auth-help">Your G‑Spirit account keeps your application details and updates together.</p>
+        </section>
       </div>
-      <form id="loginForm" autocomplete="on">
-        <h2>Welcome back</h2>
-        <label>Email address<input name="email" type="email" autocomplete="email" required></label>
-        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-        <button type="submit">Sign in</button>
-        <a class="auth-inline-link" href="#" id="forgotPasswordLink">Forgot password?</a>
-      </form>
-      <form id="registerForm" autocomplete="on" hidden>
-        <h2>Create your account</h2>
-        <label>Full name<input name="name" autocomplete="name" maxlength="120" required></label>
-        <label>Phone number <span>(optional)</span><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
-        <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
-        <label>Password <span>(10 to 128 characters)</span><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
-        <button type="submit">Create account</button>
-      </form>
-      <form id="passwordResetForm" autocomplete="off" hidden>
-        <h2>Reset your password</h2>
-        <p class="intro">Enter the email address on your account. A masked hint will appear as you type.</p>
-        <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
-        <p class="reset-hint" id="passwordResetHint" hidden></p>
-        <label>New password <span>(10 to 128 characters)</span><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
-        <label>Confirm new password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
-        <button type="submit">Save new password</button>
-        <button type="button" class="secondary" id="backToSignIn">Back to sign in</button>
-      </form>
-      <p class="message" id="passwordResetMessage" role="status" aria-live="polite" hidden></p>
-      <p class="message" id="authMessage" role="status" aria-live="polite"></p>
     </section>
 
     <section id="accountPanel" hidden>
@@ -262,15 +312,24 @@
         return parts[0].charAt(0) + '*'.repeat(hiddenLength) + '@' + parts[1];
       }
 
-      function showSignIn(message) {
+      function setAuthMode(nextMode, message, success) {
+        var isRegister = nextMode === 'register';
         authTabs.hidden = false;
-        loginForm.hidden = false;
-        registerForm.hidden = true;
+        loginForm.hidden = isRegister;
+        registerForm.hidden = !isRegister;
         passwordResetForm.hidden = true;
         passwordResetMessage.hidden = true;
-        document.getElementById('showLogin').classList.remove('secondary');
-        document.getElementById('showRegister').classList.add('secondary');
-        setMessage(authMessage, message || '', Boolean(message));
+        document.getElementById('showLogin').setAttribute('aria-selected', String(!isRegister));
+        document.getElementById('showRegister').setAttribute('aria-selected', String(isRegister));
+        document.getElementById('authHeading').textContent = isRegister ? 'Create your account' : 'Welcome back';
+        document.getElementById('authIntro').textContent = isRegister
+          ? 'Set up your G‑Spirit account to start and follow your applications.'
+          : 'Sign in to continue to your customer account.';
+        setMessage(authMessage, message || '', Boolean(success));
+      }
+
+      function showSignIn(message, success) {
+        setAuthMode('login', message, success);
       }
 
       function authorizedOptions(method, body) {
@@ -347,7 +406,7 @@
         sessionStorage.removeItem(tokenKey);
         accountPanel.hidden = true;
         authPanel.hidden = false;
-        setMessage(authMessage, error.message, false);
+        showSignIn(error.message, false);
         if (statusRefreshInterval) {
           window.clearInterval(statusRefreshInterval);
           statusRefreshInterval = null;
@@ -491,7 +550,9 @@
 
       async function authenticate(form, endpoint) {
         var button = form.querySelector('button[type="submit"]');
+        var originalLabel = endpoint === '/api/account/register' ? 'Create account' : 'Sign in';
         button.disabled = true;
+        button.textContent = endpoint === '/api/account/register' ? 'Creating account…' : 'Signing in…';
         setMessage(authMessage, '', false);
         try {
           var result = await request(endpoint, authOptions(Object.fromEntries(new FormData(form).entries())));
@@ -505,22 +566,24 @@
           setMessage(authMessage, error.message, false);
         } finally {
           button.disabled = false;
+          button.textContent = originalLabel;
         }
       }
 
       document.getElementById('showLogin').addEventListener('click', function () {
-        document.getElementById('loginForm').hidden = false;
-        document.getElementById('registerForm').hidden = true;
-        document.getElementById('showLogin').classList.remove('secondary');
-        document.getElementById('showRegister').classList.add('secondary');
-        setMessage(authMessage, '', false);
+        setAuthMode('login', '', false);
       });
       document.getElementById('showRegister').addEventListener('click', function () {
-        document.getElementById('loginForm').hidden = true;
-        document.getElementById('registerForm').hidden = false;
-        document.getElementById('showRegister').classList.remove('secondary');
-        document.getElementById('showLogin').classList.add('secondary');
-        setMessage(authMessage, '', false);
+        setAuthMode('register', '', false);
+      });
+      authTabs.addEventListener('keydown', function (event) {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
+        event.preventDefault();
+        var nextMode = event.key === 'Home' ? 'login'
+          : event.key === 'End' ? 'register'
+            : event.key === 'ArrowRight' ? 'register' : 'login';
+        setAuthMode(nextMode, '', false);
+        document.getElementById(nextMode === 'register' ? 'showRegister' : 'showLogin').focus();
       });
       document.getElementById('forgotPasswordLink').addEventListener('click', function (event) {
         event.preventDefault();
@@ -536,6 +599,8 @@
         registerForm.hidden = true;
         passwordResetForm.hidden = false;
         passwordResetMessage.hidden = true;
+        document.getElementById('authHeading').textContent = 'Reset your password';
+        document.getElementById('authIntro').textContent = 'Choose a new password for your G‑Spirit customer account.';
         setMessage(authMessage, '', false);
       });
       document.getElementById('backToSignIn').addEventListener('click', function () {
@@ -566,7 +631,7 @@
           await request('/api/account/password-reset', authOptions({ email: email, password: password }));
           form.reset();
           loginForm.elements.email.value = email;
-          showSignIn('Your password has been updated. Sign in with your new password.');
+          showSignIn('Your password has been updated. Sign in with your new password.', true);
         } catch (error) {
           setMessage(passwordResetMessage, error.message, false);
           passwordResetMessage.hidden = false;
@@ -641,12 +706,7 @@
         if (event.key === 'Escape' && !accountSideMenu.hidden) closeAccountMenu(true);
       });
 
-      if (mode === 'register') {
-        document.getElementById('loginForm').hidden = true;
-        document.getElementById('registerForm').hidden = false;
-        document.getElementById('showRegister').classList.remove('secondary');
-        document.getElementById('showLogin').classList.add('secondary');
-      }
+      setAuthMode(mode === 'register' ? 'register' : 'login', '', false);
 
       if (sessionStorage.getItem(tokenKey) && allowedReturn) {
         navigateTo(allowedReturn, true);
